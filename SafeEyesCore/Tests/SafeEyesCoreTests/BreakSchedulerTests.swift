@@ -156,3 +156,13 @@ import Testing
     // Break 1 is used up, and a whole new interval starts.
     #expect(rig.feature.log == ["13:30:00 warning break 2", "13:30:10 start break 2", "13:30:25 completed"])
 }
+
+@MainActor @Test func aFeatureCanSkipABreakAtTheStart() {
+    let rig = Rig()
+    rig.feature.decision = { stage, _ in stage == .start && rig.time.clock == "13:15:10" ? .skip : .proceed }
+    rig.scheduler.start()
+    rig.time.advance(by: 31 * 60)
+    #expect(rig.feature.log == [
+        "13:15:00 warning break 1", "13:30:10 warning break 2", "13:30:20 start break 2", "13:30:35 completed",
+    ])
+}

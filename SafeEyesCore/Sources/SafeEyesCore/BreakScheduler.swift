@@ -76,6 +76,7 @@ import Foundation
 
     private func beginBreak() {
         guard let queue else { return }
+        guard decide(queue.current, at: .start) == .proceed else { return moveOn() }
         state = .onBreak
         features.forEach { $0.breakStarted(queue.current) }
         countDown(remaining: queue.current.duration, of: queue.current.duration)
