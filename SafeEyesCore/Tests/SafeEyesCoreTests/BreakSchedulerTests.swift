@@ -329,3 +329,25 @@ import Testing
     rig.scheduler.stop(resting: true)
     #expect(rig.scheduler.state == .stopped)
 }
+
+@MainActor @Test func aLateTimerDoesNotLengthenABreak() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 12)
+    rig.time.freeze(for: 5.3)
+    #expect(rig.feature.countdowns == [15, 14, 13, 8])
+    rig.time.advance(by: 1)
+    // Back in step with whole seconds.
+    #expect(rig.feature.countdowns == [15, 14, 13, 8, 7])
+    rig.time.advance(by: 7)
+    #expect(rig.feature.log.last == "13:15:25 completed")
+}
+
+@MainActor @Test func aVeryLateTimerEndsTheBreakAtOnce() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 12)
+    rig.time.freeze(for: 100)
+    #expect(rig.feature.countdowns == [15, 14, 13])
+    #expect(rig.feature.log.last == "13:16:52 completed")
+}

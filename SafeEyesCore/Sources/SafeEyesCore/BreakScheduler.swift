@@ -116,7 +116,7 @@ import Foundation
         }
         state = .onBreak
         features.forEach { $0.breakStarted(queue.current) }
-        countDown(remaining: queue.current.duration, of: queue.current.duration)
+        countDown(until: time.uptime + .seconds(queue.current.duration), of: queue.current.duration)
     }
 
     private func postponeStart(by delay: Duration, requested: Bool) {
@@ -125,9 +125,11 @@ import Foundation
         setNextBreak(at: (nextBreakAt ?? time.uptime) + delay)
     }
 
-    private func countDown(remaining: Int, of duration: Int) {
+    /// Works from a fixed end time, so late timers can't make the break longer.
+    private func countDown(until end: Duration, of duration: Int) {
+        let remaining = Int(((end - time.uptime) / .seconds(1)).rounded(.up))
         guard remaining > 0 else { return finishBreak(.completed) }
-        after(.seconds(1)) { $0.countDown(remaining: remaining - 1, of: duration) }
+        at(end - .seconds(remaining - 1)) { $0.countDown(until: end, of: duration) }
         features.forEach { $0.countdown(remaining: remaining, elapsed: duration - remaining) }
     }
 
