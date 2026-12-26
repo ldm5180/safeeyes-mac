@@ -180,3 +180,20 @@ import Testing
     // Started exactly once, however many times it was postponed.
     #expect(rig.feature.log == ["13:15:00 warning break 1", "13:15:16 start break 1", "13:15:31 completed"])
 }
+
+@MainActor @Test func theFirstFeatureToObjectWins() {
+    var asked = 0
+    var first: FakeFeature?
+    let rig = Rig(features: { time in
+        let feature = FakeFeature(id: "first", time: time)
+        feature.decision = { _, _ in time.clock == "13:15:00" ? .skip : .proceed }
+        first = feature
+        return [feature]
+    })
+    rig.feature.decision = { _, _ in asked += 1; return .proceed }
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60)
+    #expect(asked == 0)
+    #expect(first?.log == [])
+    #expect(rig.feature.log == [])
+}
