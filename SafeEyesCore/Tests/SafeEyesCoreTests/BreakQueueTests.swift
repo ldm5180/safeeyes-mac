@@ -41,3 +41,15 @@ private func makeQueue(shorts: Int, longs: Int, seed: UInt64? = nil) throws -> B
     #expect(queue.current.name == "break 1")
     #expect(queue.current.isShort)
 }
+
+private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
+    (0..<count).map { _ in queue.next().name }
+}
+
+@Test func shortBreaksRepeatInOrder() throws {
+    var queue = try makeQueue(shorts: 3, longs: 0)
+    #expect(queue.current.name == "break 1")
+    #expect(names(&queue, 8) == [
+        "break 2", "break 3", "break 1", "break 2", "break 3", "break 1", "break 2", "break 3",
+    ])
+}

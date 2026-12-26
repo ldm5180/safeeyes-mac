@@ -6,6 +6,8 @@
 public struct BreakQueue {
     private var shorts: [Break]
     private var longs: [Break]
+    private var nextShort = 1
+    private var position = 0
 
     public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
@@ -22,5 +24,13 @@ public struct BreakQueue {
         }
     }
 
-    public var current: Break { shorts[0] }
+    public var current: Break { shorts[position] }
+
+    /// Finishes the current break and moves to the next one.
+    @discardableResult
+    public mutating func next() -> Break {
+        position = nextShort % shorts.count
+        nextShort = position + 1
+        return current
+    }
 }
