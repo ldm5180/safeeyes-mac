@@ -210,3 +210,28 @@ import Testing
     #expect(rig.feature.updates.last?.hasPrefix("break 2 ") == true)
     #expect(rig.time.pendingCount == 1)
 }
+
+@MainActor @Test func theUserCanPostponeABreak() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.scheduler.postpone()  // Ignored: no break yet.
+    rig.time.advance(by: 15 * 60 + 20)
+    rig.scheduler.postpone()
+    #expect(rig.feature.updates.last == "break 1 at 13:20:20")
+    rig.time.advance(by: 6 * 60)
+    // The same break again, with its warning.
+    #expect(rig.feature.log.dropFirst(2) == [
+        "13:15:20 postponed", "13:20:20 warning break 1", "13:20:30 start break 1", "13:20:45 completed",
+    ])
+}
+
+@MainActor @Test func postponeTimeCanBeInSecondsOrChosenByTheCaller() {
+    let rig = Rig { $0.postponeDuration = 90; $0.postponeUnit = .seconds }
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 10)
+    rig.scheduler.postpone()
+    #expect(rig.feature.updates.last == "break 1 at 13:16:40")
+    rig.time.advance(by: 100)
+    rig.scheduler.postpone(for: .seconds(30))
+    #expect(rig.feature.updates.last == "break 1 at 13:17:20")
+}

@@ -16,6 +16,8 @@ public struct BreakConfig: Equatable, Sendable {
     }
 }
 
+public enum PostponeUnit: String, Sendable { case minutes, seconds }
+
 /// Property names follow the keys in the original safeeyes.json.
 public struct Config: Equatable, Sendable {
     public var shortBreaks: [BreakConfig] = []
@@ -27,7 +29,13 @@ public struct Config: Equatable, Sendable {
     public var shortBreakDuration = 15
     public var longBreakDuration = 60
     public var preBreakWarningTime = 10
+    public var postponeDuration = 5
+    public var postponeUnit = PostponeUnit.minutes
     public var randomOrder = true
 
     public init() {}
+}
+
+extension Config {
+    var postponeTime: Duration { .seconds(postponeUnit == .minutes ? postponeDuration * 60 : postponeDuration) }
 }

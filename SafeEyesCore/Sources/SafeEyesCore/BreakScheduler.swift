@@ -58,6 +58,14 @@ import Foundation
         finishBreak(.skipped)
     }
 
+    /// Ends the break and shows it again later, for `duration` or the configured time.
+    public func postpone(for duration: Duration? = nil) {
+        guard state == .onBreak else { return }
+        pending?.cancel()
+        features.forEach { $0.stopBreak(.postponed) }
+        wait(until: time.uptime + (duration ?? config.postponeTime))
+    }
+
     private func waitForInterval() {
         guard let queue else { return }
         wait(until: time.uptime + .seconds(queue.current.time * 60))
