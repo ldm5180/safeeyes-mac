@@ -76,3 +76,12 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
     #expect(queue.current.name == "long break 1")
     #expect(queue.current.isLong)
 }
+
+@Test func longBreaksRepeatInOrder() throws {
+    var queue = try makeQueue(shorts: 0, longs: 3)
+    #expect(queue.current.name == "long break 1")
+    #expect(names(&queue, 8) == [
+        "long break 2", "long break 3", "long break 1", "long break 2",
+        "long break 3", "long break 1", "long break 2", "long break 3",
+    ])
+}

@@ -6,7 +6,8 @@
 public struct BreakQueue {
     private var shorts: [Break]
     private var longs: [Break]
-    private var nextShort = 1
+    private var nextShort = 0
+    private var nextLong = 0
     private var currentType = BreakType.short
     private var position = 0
     private let randomOrder: Bool
@@ -23,7 +24,7 @@ public struct BreakQueue {
         self.random = random
         if randomOrder { shorts.shuffle(using: &self.random) }
         if shorts.isEmpty && longs.isEmpty { return nil }
-        if shorts.isEmpty { currentType = .long }
+        advance()
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {
@@ -38,12 +39,18 @@ public struct BreakQueue {
     /// Finishes the current break and moves to the next one.
     @discardableResult
     public mutating func next() -> Break {
-        if nextShort == shorts.count {
-            nextShort = 0
-            if randomOrder { shorts.shuffle(using: &random) }
-        }
-        position = nextShort
-        nextShort += 1
+        if nextShort == 0, randomOrder { shorts.shuffle(using: &random) }
+        advance()
         return current
+    }
+
+    private mutating func advance() {
+        if shorts.isEmpty {
+            (currentType, position) = (.long, nextLong)
+            nextLong = (nextLong + 1) % longs.count
+        } else {
+            (currentType, position) = (.short, nextShort)
+            nextShort = (nextShort + 1) % shorts.count
+        }
     }
 }
