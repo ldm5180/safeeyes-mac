@@ -291,3 +291,29 @@ import Testing
     rig.time.advance(by: 16 * 60)
     #expect(asked == [true, true, false, false])
 }
+
+@MainActor @Test func stoppingDuringTheWarningKeepsTheBreak() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 5)
+    rig.scheduler.stop(resting: true)
+    #expect(rig.time.pendingCount == 0)
+    rig.time.advance(by: 30)
+    rig.scheduler.start()
+    #expect(rig.feature.updates.last == "break 1 at 13:30:35")
+    #expect(rig.feature.log == ["13:15:00 warning break 1"])
+}
+
+@MainActor @Test func stoppingDuringABreakEndsIt() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 15)
+    rig.scheduler.stop(resting: true)
+    // Counts as completed and uses up the break, as in the original.
+    #expect(rig.feature.log.last == "13:15:15 completed")
+    #expect(rig.scheduler.state == .resting)
+    #expect(rig.time.pendingCount == 0)
+    rig.time.advance(by: 30)
+    rig.scheduler.start()
+    #expect(rig.feature.updates.last == "break 2 at 13:30:45")
+}

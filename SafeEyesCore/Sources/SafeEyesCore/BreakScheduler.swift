@@ -48,8 +48,13 @@ import Foundation
 
     public func stop(resting: Bool = false) {
         pending?.cancel()
+        let wasOnBreak = state == .onBreak
         state = resting ? .resting : .stopped
         restingSince = resting ? time.uptime : nil
+        if wasOnBreak {
+            features.forEach { $0.stopBreak(.completed) }
+            queue?.next()
+        }
     }
 
     /// Ends the break early at the user's request.
