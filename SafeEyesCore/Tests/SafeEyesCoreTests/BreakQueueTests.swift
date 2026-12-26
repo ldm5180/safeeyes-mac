@@ -222,3 +222,15 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     #expect(try makeQueue(shorts: 1, longs: 0).upcoming(.long) == nil)
     #expect(try makeQueue(shorts: 0, longs: 1).upcoming(.short) == nil)
 }
+
+@Test func queueCanResumeAtASavedBreak() throws {
+    var config = Config()
+    config.shortBreaks = (1...4).map { BreakConfig("break \($0)") }
+    config.longBreaks = [BreakConfig("long break 1")]
+    config.randomOrder = false
+    var queue = try #require(BreakQueue(config: config, startingAt: "break 3"))
+    #expect(queue.current.name == "break 3")
+    #expect(names(&queue, 2) == ["break 4", "long break 1"])
+    #expect(BreakQueue(config: config, startingAt: "long break 1")?.current.name == "long break 1")
+    #expect(BreakQueue(config: config, startingAt: "removed")?.current.name == "break 1")
+}

@@ -13,7 +13,7 @@ public struct BreakQueue {
     private let randomOrder: Bool
     private var random: any RandomNumberGenerator
 
-    public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
+    public init?(config: Config, startingAt name: String? = nil, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
             Break(.short, $0, interval: config.shortBreakInterval, duration: config.shortBreakDuration)
         }.filter { $0.duration > 0 }
@@ -28,6 +28,13 @@ public struct BreakQueue {
         }
         if shorts.isEmpty && longs.isEmpty { return nil }
         advance()
+        resume(at: name)
+    }
+
+    /// Moves on to the named break, or stays put if there is no such break.
+    private mutating func resume(at name: String?) {
+        guard let name, (shorts + longs).contains(where: { $0.name == name }) else { return }
+        while current.name != name { next() }
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {
