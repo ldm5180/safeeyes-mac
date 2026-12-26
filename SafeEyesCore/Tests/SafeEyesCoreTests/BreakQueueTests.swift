@@ -106,3 +106,12 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
     #expect(queue.current.name == "break 1")
     #expect(queue.current.isShort)
 }
+
+@Test func longBreakComesAfterFourShortOnes() throws {
+    var queue = try makeQueue(shorts: 4, longs: 3)
+    #expect([queue.current.name] + names(&queue, 34) == (0..<7).flatMap { round in
+        ["break 1", "break 2", "break 3", "break 4", "long break \(round % 3 + 1)"]
+    })
+    #expect(queue.current.isLong)
+    #expect(queue.next().isShort)
+}
