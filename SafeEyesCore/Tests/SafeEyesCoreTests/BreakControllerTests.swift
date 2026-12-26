@@ -106,3 +106,15 @@ import Testing
     controller.ended(.locked)
     #expect(rig.scheduler.state == .stopped)
 }
+
+@MainActor @Test func timeTurnedOffNeverCountsAsALongBreakEvenAfterSleep() {
+    let rig = Rig(), controller = BreakController(scheduler: rig.scheduler, time: rig.time)
+    controller.enable()
+    rig.time.advance(by: 61 * 60 + 40)
+    controller.began(.locked)
+    controller.disable()
+    controller.ended(.locked)
+    rig.time.advance(by: 3600)
+    controller.enable()
+    #expect(rig.feature.updates.last?.hasPrefix("long break 1 ") == true)
+}

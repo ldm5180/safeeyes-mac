@@ -49,7 +49,7 @@ import Foundation
 
     public func stop(resting: Bool = false) {
         guard state != .stopped, state != .resting else {
-            if state == .resting && !resting { state = .stopped }
+            if state == .resting && !resting { (state, restingSince) = (.stopped, nil) }
             return
         }
         pending?.cancel()
