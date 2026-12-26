@@ -9,7 +9,9 @@ import Foundation
 
     public let scheduler: BreakScheduler
     private let time: any TimeSource
-    private var isEnabled = false
+    public private(set) var isEnabled = false
+    /// When breaks come back by themselves after being turned off.
+    public private(set) var disabledUntil: Date?
     private var isIdle = false
     private var absences: Set<Absence> = []
     private var reenable: (any Cancellable)?
