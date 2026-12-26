@@ -433,3 +433,29 @@ func aFeatureCanStopTheSchedulerInACallback(moment: String) {
     #expect(features.filter { !$0.countdowns.isEmpty }.map(\.id) == ["off", "fixed-on"])
     #expect(features[1].log == ["13:00:00 start custom", "13:00:00 skipped"])
 }
+
+@MainActor @Test func theNextBreakOfEachTypeHasATime() {
+    let rig = Rig()
+    #expect(rig.scheduler.nextBreakDate(.short) == nil)
+    rig.scheduler.start()
+    let start = rig.time.now
+    #expect(rig.scheduler.nextBreakDate(.short) == start + 15 * 60)
+    // As in the original, the long break's remaining time, not counting how long the breaks between take.
+    #expect(rig.scheduler.nextBreakDate(.long) == start + 75 * 60)
+    rig.time.advance(by: 15 * 60 + 25)
+    #expect(rig.scheduler.nextBreakDate(.short) == start + 30 * 60 + 25)
+    #expect(rig.scheduler.nextBreakDate(.long) == start + 75 * 60 + 25)
+    rig.scheduler.stop()
+    #expect(rig.scheduler.nextBreakDate(.short) == nil)
+}
+
+@MainActor @Test func aTypeWithoutBreaksHasNoTimeAndCannotBeTaken() {
+    let rig = Rig { $0.longBreaks = [] }
+    rig.scheduler.start()
+    #expect(rig.scheduler.nextBreakDate(.long) == nil)
+    #expect(rig.scheduler.nextBreakDate(.short) != nil)
+    rig.scheduler.takeBreak(.long)
+    #expect(rig.scheduler.state == .waiting)
+    #expect(rig.time.pendingCount == 1)
+    #expect(rig.feature.log == [])
+}

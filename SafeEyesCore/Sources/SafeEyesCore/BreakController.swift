@@ -25,6 +25,7 @@ import Foundation
         isIdle = false
         startIfPossible()
     }
+
     /// Until the given wall-clock time, or until turned on again.
     public func disable(until date: Date? = nil) {
         reenable?.cancel()
@@ -32,10 +33,12 @@ import Foundation
         scheduler.stop()
         reenable = date.map { time.schedule(at: .wall($0)) { [weak self] in self?.enable() } }
     }
+
     public func began(_ absence: Absence) {
         absences.insert(absence)
         scheduler.stop(resting: true)
     }
+
     public func ended(_ absence: Absence) {
         // Waking and unlocking often both arrive, in either order and more than once.
         guard absences.remove(absence) != nil else { return }

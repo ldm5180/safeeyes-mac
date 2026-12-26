@@ -84,9 +84,22 @@ import Foundation
     /// Starts a break without waiting or warning. Works while waiting or during the warning.
     public func takeBreak(_ type: BreakType? = nil) {
         guard state == .waiting || state == .warning else { return }
+        if let type, queue?.upcoming(type) == nil { return }
         pending?.cancel()
         if let type, queue?.current.type != type { queue?.next(type) }
         beginBreak(requested: true)
+    }
+
+    /// When the next break of a type is due, by the wall clock. Nil when nothing is scheduled.
+    public func nextBreakDate(_ type: BreakType) -> Date? {
+        guard state == .waiting || state == .warning,
+              let nextBreakAt, let current = queue?.current, let next = queue?.upcoming(type)
+        else { return nil }
+        return date(at: nextBreakAt + .seconds((next.time - current.time) * 60))
+    }
+
+    private func date(at deadline: Duration) -> Date {
+        time.now + (deadline - time.uptime) / .seconds(1)
     }
 
     private func waitForInterval() {
@@ -103,7 +116,7 @@ import Foundation
     private func setNextBreak(at deadline: Duration) {
         guard let queue else { return }
         nextBreakAt = deadline
-        let date = time.now + (deadline - time.uptime) / .seconds(1)
+        let date = date(at: deadline)
         tell { $0.nextBreakUpdated(queue.current, at: date) }
     }
 
