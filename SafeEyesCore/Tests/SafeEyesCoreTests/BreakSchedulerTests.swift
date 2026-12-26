@@ -317,3 +317,15 @@ import Testing
     rig.scheduler.start()
     #expect(rig.feature.updates.last == "break 2 at 13:30:45")
 }
+
+@MainActor @Test func startAndStopTwiceDoNothingMore() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.scheduler.start()
+    #expect(rig.time.pendingCount == 1)
+    #expect(rig.feature.updates.count == 1)
+    rig.time.advance(by: 60)
+    rig.scheduler.stop()
+    rig.scheduler.stop(resting: true)
+    #expect(rig.scheduler.state == .stopped)
+}

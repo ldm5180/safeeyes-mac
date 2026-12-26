@@ -35,6 +35,7 @@ import Foundation
 
     /// `nextBreakAt` is a value of `TimeSource.uptime`. Without it, or if it has passed, a full interval starts.
     public func start(nextBreakAt: Duration? = nil) {
+        guard state == .stopped || state == .resting else { return }
         if let restingSince, let long = queue?.upcoming(.long), time.uptime - restingSince > .seconds(long.duration) {
             queue?.skipLongBreak()
         }
@@ -47,6 +48,7 @@ import Foundation
     }
 
     public func stop(resting: Bool = false) {
+        guard state != .stopped, state != .resting else { return }
         pending?.cancel()
         let wasOnBreak = state == .onBreak
         state = resting ? .resting : .stopped
