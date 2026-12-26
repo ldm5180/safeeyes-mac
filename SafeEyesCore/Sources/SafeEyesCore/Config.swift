@@ -68,6 +68,8 @@ public extension Config {
         reader.read("shortcut_disable_time", into: &shortcutDisableTime, from: 0)
         reader.read("fade_in_break_screen_duration", into: &fadeInBreakScreenDuration, from: 0)
         reader.read("postpone_unit", into: &postponeUnit) { $0.string.flatMap(PostponeUnit.init) }
+        reader.readBreaks("short_breaks", into: &shortBreaks)
+        reader.readBreaks("long_breaks", into: &longBreaks)
         return reader.ignored
     }
 }
@@ -82,11 +84,38 @@ private struct SettingsReader {
         if let converted = convert(value) { target = converted } else { ignored.append(key) }
     }
 
+    /// Separate from `read`, where a failed conversion would pass for a valid nil.
+    mutating func readOptional<T>(_ key: String, into target: inout T?, _ convert: (JSONValue) -> T?) {
+        guard let value = values[key] else { return }
+        if let converted = convert(value) { target = converted } else { ignored.append(key) }
+    }
+
     mutating func read(_ key: String, into target: inout Bool) {
         read(key, into: &target) { $0.bool }
     }
 
     mutating func read(_ key: String, into target: inout Int, from minimum: Int) {
         read(key, into: &target) { $0.int(from: minimum) }
+    }
+
+    mutating func readBreaks(_ key: String, into target: inout [BreakConfig]) {
+        guard let value = values[key] else { return }
+        guard let items = value.array else { return ignored.append(key) }
+        target = items.enumerated().compactMap { index, item in
+            let path = "\(key)[\(index)]"
+            guard let object = item.object, let name = object["name"]?.string,
+                  object["duration"] == nil || object["duration"]?.int(from: 1) != nil
+            else {
+                ignored.append(path)
+                return nil
+            }
+            var details = SettingsReader(values: object)
+            var result = BreakConfig(name, duration: object["duration"]?.int(from: 1))
+            details.readOptional("interval", into: &result.interval) { $0.int(from: 1) }
+            details.readOptional("image", into: &result.image) { $0.string }
+            details.read("plugins", into: &result.plugins) { $0.array?.compactMap(\.string) }
+            ignored += details.ignored.map { "\(path).\($0)" }
+            return result
+        }
     }
 }

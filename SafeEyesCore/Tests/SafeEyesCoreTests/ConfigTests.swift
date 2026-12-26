@@ -63,3 +63,30 @@ private func config(_ json: String) throws -> (Config, ignored: [String]) {
     #expect(throws: (any Error).self) { try config.apply(json: Data(json.utf8)) }
     #expect(config == Config())
 }
+
+@Test func breaksAreRead() throws {
+    let (config, ignored) = try config("""
+        {"short_breaks": [{"name": "a"}, {"name": "b", "duration": 30, "interval": 5, "image": "b.png", "plugins": ["healthstats"]}],
+         "long_breaks": []}
+        """)
+    #expect(config.shortBreaks == [
+        BreakConfig("a"), BreakConfig("b", duration: 30, interval: 5, image: "b.png", plugins: ["healthstats"]),
+    ])
+    #expect(config.longBreaks == [])
+    #expect(ignored == [])
+}
+
+@Test func aBadBreakCostsOnlyItself() throws {
+    let (config, ignored) = try config("""
+        {"short_breaks": [{"name": "a"}, {"duration": 5}, 7, {"name": "bad duration", "duration": "5"},
+                          {"name": "bad details", "interval": -5, "image": 3, "plugins": "x"}],
+         "long_breaks": "none"}
+        """)
+    // As in the original, a bad duration drops the break. Other bad details use the defaults.
+    #expect(config.shortBreaks == [BreakConfig("a"), BreakConfig("bad details")])
+    #expect(config.longBreaks == Config().longBreaks)
+    #expect(ignored == [
+        "long_breaks", "short_breaks[1]", "short_breaks[2]", "short_breaks[3]",
+        "short_breaks[4].image", "short_breaks[4].interval", "short_breaks[4].plugins",
+    ])
+}

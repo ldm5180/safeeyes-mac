@@ -21,6 +21,9 @@ public extension JSONValue {
     var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
     var string: String? { if case .string(let value) = self { value } else { nil } }
 
+    var array: [JSONValue]? { if case .array(let value) = self { value } else { nil } }
+    var object: [String: JSONValue]? { if case .object(let value) = self { value } else { nil } }
+
     /// A whole number no lower than `minimum`, and small enough that adding up times can't overflow.
     func int(from minimum: Int) -> Int? {
         if case .int(let value) = self, (minimum...1_000_000).contains(value) { value } else { nil }
