@@ -1,0 +1,30 @@
+// Ported from Safe Eyes (https://github.com/slgobinath/safeeyes), safeeyes/tests/test_model.py.
+// Copyright (C) 2025 Mel Dafert
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Testing
+@testable import SafeEyesCore
+
+/// Predictable random numbers (SplitMix64).
+struct SeededRandom: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+private func makeQueue(shorts: Int, longs: Int, seed: UInt64? = nil) throws -> BreakQueue {
+    var config = Config()
+    config.shortBreaks = (0..<shorts).map { BreakConfig("break \($0 + 1)") }
+    config.longBreaks = (0..<longs).map { BreakConfig("long break \($0 + 1)") }
+    config.randomOrder = seed != nil
+    return try #require(BreakQueue(config: config, random: SeededRandom(state: seed ?? 0)))
+}
+
+@Test func queueWithoutBreaksIsNotCreated() {
+    #expect(BreakQueue(config: Config()) == nil)
+}
