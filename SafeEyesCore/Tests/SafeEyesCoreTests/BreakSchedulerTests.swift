@@ -121,3 +121,27 @@ import Testing
         "14:18:10 break 1", "14:34:20 long break 1", "14:49:45 break 2",
     ])
 }
+
+@MainActor @Test func idleLongerThanADueLongBreakReplacesIt() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 61 * 60 + 40)
+    #expect(rig.finished.last == "14:01:40 break 4")
+    #expect(rig.feature.updates.last == "long break 1 at 14:16:40")
+    idle(rig, seconds: 65)
+    #expect(rig.feature.updates.last?.hasPrefix("break 1 ") == true)
+    rig.time.advance(by: 78 * 60)
+    #expect(rig.finished.dropFirst(4) == [
+        "14:18:10 break 1", "14:33:35 break 2", "14:49:00 break 3", "15:04:25 break 4", "15:20:35 long break 2",
+    ])
+}
+
+@MainActor @Test func aPauseByTheUserNeverCountsAsALongBreak() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 61 * 60 + 40)
+    rig.scheduler.stop()
+    rig.time.advance(by: 3600)
+    rig.scheduler.start()
+    #expect(rig.feature.updates.last?.hasPrefix("long break 1 ") == true)
+}
