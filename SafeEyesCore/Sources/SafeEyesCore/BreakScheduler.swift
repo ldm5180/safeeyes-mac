@@ -66,6 +66,14 @@ import Foundation
         wait(until: time.uptime + (duration ?? config.postponeTime))
     }
 
+    /// Starts a break without waiting or warning. Works while waiting or during the warning.
+    public func takeBreak(_ type: BreakType? = nil) {
+        guard state == .waiting || state == .warning else { return }
+        pending?.cancel()
+        if let type, queue?.current.type != type { queue?.next(type) }
+        beginBreak()
+    }
+
     private func waitForInterval() {
         guard let queue else { return }
         wait(until: time.uptime + .seconds(queue.current.time * 60))

@@ -235,3 +235,45 @@ import Testing
     rig.scheduler.postpone(for: .seconds(30))
     #expect(rig.feature.updates.last == "break 1 at 13:17:20")
 }
+
+@MainActor @Test func aBreakCanBeTakenNowWhileWaiting() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 60)
+    rig.scheduler.takeBreak()
+    #expect(rig.feature.log == ["13:01:00 start break 1"])
+    rig.scheduler.takeBreak()  // Ignored: already on a break.
+    rig.time.advance(by: 15)
+    #expect(rig.feature.log.last == "13:01:15 completed")
+    #expect(rig.feature.updates.last == "break 2 at 13:16:15")
+}
+
+@MainActor @Test func aBreakCanBeTakenNowDuringTheWarning() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 5)
+    rig.scheduler.takeBreak()
+    #expect(rig.feature.log == ["13:15:00 warning break 1", "13:15:05 start break 1"])
+    rig.time.advance(by: 15)
+    #expect(rig.feature.log.last == "13:15:20 completed")
+}
+
+@MainActor @Test func aTypeOfBreakCanBeTakenNow() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.scheduler.takeBreak(.short)
+    #expect(rig.feature.log.last == "13:00:00 start break 1")
+    rig.scheduler.skip()
+    rig.scheduler.takeBreak(.long)
+    #expect(rig.feature.log.last == "13:00:00 start long break 1")
+}
+
+@MainActor @Test func noBreakIsTakenWhileStoppedOrResting() {
+    let rig = Rig()
+    rig.scheduler.takeBreak()
+    rig.scheduler.start()
+    rig.scheduler.stop(resting: true)
+    rig.scheduler.takeBreak()
+    #expect(rig.feature.log == [])
+    #expect(rig.scheduler.state == .resting)
+}
