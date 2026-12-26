@@ -24,6 +24,14 @@ public extension JSONValue {
     var array: [JSONValue]? { if case .array(let value) = self { value } else { nil } }
     var object: [String: JSONValue]? { if case .object(let value) = self { value } else { nil } }
 
+    func hasSameType(as other: JSONValue) -> Bool {
+        switch (self, other) {
+        case (.null, .null), (.bool, .bool), (.int, .int), (.double, .double), (.string, .string),
+             (.array, .array), (.object, .object): true
+        default: false
+        }
+    }
+
     /// A whole number no lower than `minimum`, and small enough that adding up times can't overflow.
     func int(from minimum: Int) -> Int? {
         if case .int(let value) = self, (minimum...1_000_000).contains(value) { value } else { nil }

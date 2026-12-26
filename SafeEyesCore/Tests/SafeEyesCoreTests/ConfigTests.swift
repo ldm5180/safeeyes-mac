@@ -90,3 +90,43 @@ private func config(_ json: String) throws -> (Config, ignored: [String]) {
         "short_breaks[4].image", "short_breaks[4].interval", "short_breaks[4].plugins",
     ])
 }
+
+@Test func theOriginalDefaultFileIsReadInFull() throws {
+    let url = try #require(Bundle.module.url(forResource: "Fixtures/safeeyes-3.7.1", withExtension: "json"))
+    var config = Config()
+    #expect(try config.apply(json: Data(contentsOf: url)) == [])
+    #expect(config.shortBreaks.count == 13)
+    #expect(config.longBreaks.count == 6)
+    #expect(config.features.map(\.id) == [
+        "donotdisturb", "notification", "audiblealert", "trayicon", "smartpause",
+        "screensaver", "healthstats", "mediacontrol", "limitconsecutiveskipping",
+    ])
+    #expect(config.features.filter { !$0.enabled }.map(\.id) == ["healthstats"])
+    #expect(config.features.first { $0.id == "smartpause" }?.settings == ["idle_time": .int(5), "postpone_if_active": .bool(false)])
+}
+
+@Test func featureSettingsAreMergedWithTheDefaults() throws {
+    var config = Config()
+    config.features = [
+        FeatureConfig("smartpause", settings: ["idle_time": .int(5), "postpone_if_active": .bool(false)]),
+        FeatureConfig("healthstats", enabled: false),
+    ]
+    let ignored = try config.apply(json: Data("""
+        {"plugins": [{"id": "healthstats", "enabled": true}, {"enabled": true},
+                     {"id": "smartpause", "enabled": "yes", "settings": {"idle_time": 60, "postpone_if_active": 1, "new": 1}}]}
+        """.utf8))
+    // The file decides the order. Settings of the wrong type keep their old value.
+    #expect(config.features == [
+        FeatureConfig("healthstats", enabled: true),
+        FeatureConfig("smartpause", settings: ["idle_time": .int(60), "postpone_if_active": .bool(false), "new": .int(1)]),
+    ])
+    #expect(ignored.sorted() == ["plugins[1]", "plugins[2].enabled", "plugins[2].settings.postpone_if_active"])
+}
+
+@Test func featuresMissingFromTheFileAreKept() throws {
+    var config = Config()
+    config.features = [FeatureConfig("a"), FeatureConfig("b"), FeatureConfig("c")]
+    let ignored = try config.apply(json: Data(#"{"plugins": [{"id": "b", "enabled": false}, {"id": "b"}]}"#.utf8))
+    #expect(config.features == [FeatureConfig("b", enabled: false), FeatureConfig("a"), FeatureConfig("c")])
+    #expect(ignored == ["plugins[1]"])
+}

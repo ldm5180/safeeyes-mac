@@ -19,10 +19,24 @@ public struct BreakConfig: Equatable, Sendable {
 
 public enum PostponeUnit: String, Sendable { case minutes, seconds }
 
+public struct FeatureConfig: Equatable, Sendable {
+    public var id: String
+    public var enabled: Bool
+    public var settings: [String: JSONValue]
+
+    public init(_ id: String, enabled: Bool = true, settings: [String: JSONValue] = [:]) {
+        self.id = id
+        self.enabled = enabled
+        self.settings = settings
+    }
+}
+
 /// Property names follow the keys in the original safeeyes.json.
 public struct Config: Equatable, Sendable {
     public var shortBreaks: [BreakConfig] = []
     public var longBreaks: [BreakConfig] = []
+    /// In the order they are asked about each break. Called `plugins` in the file.
+    public var features: [FeatureConfig] = []
     /// Minutes.
     public var shortBreakInterval = 15
     public var longBreakInterval = 75
@@ -70,6 +84,7 @@ public extension Config {
         reader.read("postpone_unit", into: &postponeUnit) { $0.string.flatMap(PostponeUnit.init) }
         reader.readBreaks("short_breaks", into: &shortBreaks)
         reader.readBreaks("long_breaks", into: &longBreaks)
+        reader.readFeatures("plugins", into: &features)
         return reader.ignored
     }
 }
@@ -116,6 +131,41 @@ private struct SettingsReader {
             details.read("plugins", into: &result.plugins) { $0.array?.compactMap(\.string) }
             ignored += details.ignored.map { "\(path).\($0)" }
             return result
+        }
+    }
+
+    /// The file decides the order. Features it doesn't mention keep their settings and come last.
+    mutating func readFeatures(_ key: String, into target: inout [FeatureConfig]) {
+        guard let value = values[key] else { return }
+        guard let items = value.array else { return ignored.append(key) }
+        var remaining = target
+        var result: [FeatureConfig] = []
+        for (index, item) in items.enumerated() {
+            let path = "\(key)[\(index)]"
+            guard let object = item.object, let id = object["id"]?.string, !result.contains(where: { $0.id == id }) else {
+                ignored.append(path)
+                continue
+            }
+            var feature = FeatureConfig(id)
+            if let known = remaining.firstIndex(where: { $0.id == id }) { feature = remaining.remove(at: known) }
+            var details = SettingsReader(values: object)
+            details.read("enabled", into: &feature.enabled)
+            details.readSettings("settings", into: &feature.settings)
+            ignored += details.ignored.map { "\(path).\($0)" }
+            result.append(feature)
+        }
+        target = result + remaining
+    }
+
+    mutating func readSettings(_ key: String, into target: inout [String: JSONValue]) {
+        guard let value = values[key] else { return }
+        guard let object = value.object else { return ignored.append(key) }
+        for (name, new) in object {
+            if let old = target[name], !old.hasSameType(as: new) {
+                ignored.append("\(key).\(name)")
+            } else {
+                target[name] = new
+            }
         }
     }
 }
