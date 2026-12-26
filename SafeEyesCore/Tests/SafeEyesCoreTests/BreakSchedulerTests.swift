@@ -277,3 +277,17 @@ import Testing
     #expect(rig.feature.log == [])
     #expect(rig.scheduler.state == .resting)
 }
+
+@MainActor @Test func featuresKnowWhetherTheUserAskedForTheBreak() {
+    let rig = Rig()
+    var asked: [Bool] = []
+    // Postpones once, to check that the request is remembered.
+    rig.feature.decision = { _, requested in asked.append(requested); return asked.count == 1 ? .postpone(.seconds(2)) : .proceed }
+    rig.scheduler.start()
+    rig.scheduler.takeBreak()
+    #expect(rig.scheduler.state == .warning)
+    rig.time.advance(by: 20)
+    #expect(asked == [true, true])
+    rig.time.advance(by: 16 * 60)
+    #expect(asked == [true, true, false, false])
+}

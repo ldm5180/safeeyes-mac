@@ -71,7 +71,7 @@ import Foundation
         guard state == .waiting || state == .warning else { return }
         pending?.cancel()
         if let type, queue?.current.type != type { queue?.next(type) }
-        beginBreak()
+        beginBreak(requested: true)
     }
 
     private func waitForInterval() {
@@ -96,24 +96,25 @@ import Foundation
         guard let queue else { return }
         guard decide(queue.current, at: .warning) == .proceed else { return moveOn() }
         state = .warning
-        after(.seconds(config.preBreakWarningTime)) { $0.beginBreak() }
+        after(.seconds(config.preBreakWarningTime)) { $0.beginBreak(requested: false) }
         features.forEach { $0.warningStarted(queue.current) }
     }
 
-    private func beginBreak() {
+    private func beginBreak(requested: Bool) {
         guard let queue else { return }
-        switch decide(queue.current, at: .start) {
+        switch decide(queue.current, at: .start, requested: requested) {
         case .proceed: break
         case .skip: return moveOn()
-        case .postpone(let delay): return postponeStart(by: delay)
+        case .postpone(let delay): return postponeStart(by: delay, requested: requested)
         }
         state = .onBreak
         features.forEach { $0.breakStarted(queue.current) }
         countDown(remaining: queue.current.duration, of: queue.current.duration)
     }
 
-    private func postponeStart(by delay: Duration) {
-        after(delay) { $0.beginBreak() }
+    private func postponeStart(by delay: Duration, requested: Bool) {
+        state = .warning
+        after(delay) { $0.beginBreak(requested: requested) }
         setNextBreak(at: (nextBreakAt ?? time.uptime) + delay)
     }
 
@@ -136,9 +137,9 @@ import Foundation
     }
 
     /// Asks each feature in order. The first one that objects decides.
-    private func decide(_ b: Break, at stage: BreakStage) -> BreakDecision {
+    private func decide(_ b: Break, at stage: BreakStage, requested: Bool = false) -> BreakDecision {
         for feature in features {
-            let decision = feature.decide(b, at: stage, requestedByUser: false)
+            let decision = feature.decide(b, at: stage, requestedByUser: requested)
             if decision != .proceed { return decision }
         }
         return .proceed
