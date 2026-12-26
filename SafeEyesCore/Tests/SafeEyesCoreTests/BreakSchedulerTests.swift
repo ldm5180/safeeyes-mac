@@ -351,3 +351,17 @@ import Testing
     #expect(rig.feature.countdowns == [15, 14, 13])
     #expect(rig.feature.log.last == "13:16:52 completed")
 }
+
+@MainActor @Test(arguments: [3600.0, -3600.0]) func changingTheSystemClockDoesNotMoveABreak(change: Double) {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 60)
+    rig.time.changeClock(by: change)
+    rig.time.advance(by: 14 * 60 + 9)
+    #expect(rig.scheduler.state == .warning)
+    rig.time.advance(by: 6)
+    rig.time.changeClock(by: change)
+    #expect(rig.feature.countdowns.last == 10)
+    rig.time.advance(by: 1)
+    #expect(rig.feature.countdowns.last == 9)
+}
