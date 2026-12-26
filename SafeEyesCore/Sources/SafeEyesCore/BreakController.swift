@@ -40,6 +40,17 @@ import Foundation
         startIfPossible()
     }
 
+    /// Pauses while the user is idle. Only possible while waiting; returns whether it did.
+    func idleBegan() -> Bool {
+        guard scheduler.state == .waiting else { return false }
+        scheduler.stop(resting: true)
+        return true
+    }
+
+    func idleEnded(after period: Duration) {
+        scheduler.start(nextBreakAt: scheduler.nextBreakAt.map { $0 + period })
+    }
+
     private func startIfPossible() {
         if isEnabled && absences.isEmpty { scheduler.start() }
     }
