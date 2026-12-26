@@ -365,3 +365,28 @@ import Testing
     rig.time.advance(by: 1)
     #expect(rig.feature.countdowns.last == 9)
 }
+
+/// Stops the scheduler from inside a callback.
+@MainActor private final class Stopper: Feature {
+    let id = "stopper"
+    let moment: String
+    var stop: () -> Void = {}
+    init(at moment: String) { self.moment = moment }
+    func nextBreakUpdated(_ b: Break, at date: Date) { if moment == "update" { stop() } }
+    func warningStarted(_ b: Break) { if moment == "warning" { stop() } }
+    func breakStarted(_ b: Break) { if moment == "start" { stop() } }
+    func countdown(remaining: Int, elapsed: Int) { if moment == "countdown" { stop() } }
+    func stopBreak(_ outcome: BreakOutcome) { if moment == "stop" { stop() } }
+}
+
+@MainActor @Test(arguments: ["update", "warning", "start", "countdown", "stop"])
+func aFeatureCanStopTheSchedulerInACallback(moment: String) {
+    let stopper = Stopper(at: moment)
+    let rig = Rig(features: { _ in [stopper] })
+    stopper.stop = { [scheduler = rig.scheduler] in scheduler.stop() }
+    rig.scheduler.start()
+    rig.time.advance(by: 3600)
+    #expect(rig.scheduler.state == .stopped)
+    #expect(rig.time.pendingCount == 0)
+    #expect(rig.feature.log.filter { $0.hasSuffix("completed") }.count <= 1)
+}

@@ -68,8 +68,7 @@ import Foundation
     /// Ends the break and shows it again later, for `duration` or the configured time.
     public func postpone(for duration: Duration? = nil) {
         guard state == .onBreak else { return }
-        pending?.cancel()
-        features.forEach { $0.stopBreak(.postponed) }
+        guard endBreak(.postponed) else { return }
         wait(until: time.uptime + (duration ?? config.postponeTime))
     }
 
@@ -96,7 +95,7 @@ import Foundation
         guard let queue else { return }
         nextBreakAt = deadline
         let date = time.now + (deadline - time.uptime) / .seconds(1)
-        features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
+        tell { $0.nextBreakUpdated(queue.current, at: date) }
     }
 
     private func warn() {
@@ -104,7 +103,7 @@ import Foundation
         guard decide(queue.current, at: .warning) == .proceed else { return moveOn() }
         state = .warning
         after(.seconds(config.preBreakWarningTime)) { $0.beginBreak(requested: false) }
-        features.forEach { $0.warningStarted(queue.current) }
+        tell { $0.warningStarted(queue.current) }
     }
 
     private func beginBreak(requested: Bool) {
@@ -115,7 +114,8 @@ import Foundation
         case .postpone(let delay): return postponeStart(by: delay, requested: requested)
         }
         state = .onBreak
-        features.forEach { $0.breakStarted(queue.current) }
+        tell { $0.breakStarted(queue.current) }
+        guard state == .onBreak else { return }
         countDown(until: time.uptime + .seconds(queue.current.duration), of: queue.current.duration)
     }
 
@@ -130,13 +130,27 @@ import Foundation
         let remaining = Int(((end - time.uptime) / .seconds(1)).rounded(.up))
         guard remaining > 0 else { return finishBreak(.completed) }
         at(end - .seconds(remaining - 1)) { $0.countDown(until: end, of: duration) }
-        features.forEach { $0.countdown(remaining: remaining, elapsed: duration - remaining) }
+        tell { $0.countdown(remaining: remaining, elapsed: duration - remaining) }
     }
 
     private func finishBreak(_ outcome: BreakOutcome) {
+        let isRunning = endBreak(outcome)
+        queue?.next()
+        if isRunning { waitForInterval() }
+    }
+
+    /// Returns false if a feature stopped the scheduler in response.
+    private func endBreak(_ outcome: BreakOutcome) -> Bool {
         pending?.cancel()
+        state = .waiting
         features.forEach { $0.stopBreak(outcome) }
-        moveOn()
+        return state == .waiting
+    }
+
+    /// Tells the features something, but stops if one of them changes the state, for example by stopping the scheduler.
+    private func tell(_ message: (any Feature) -> Void) {
+        let current = state
+        for feature in features where state == current { message(feature) }
     }
 
     /// Uses up the current break and waits for the next one.
@@ -159,6 +173,7 @@ import Foundation
     }
 
     private func at(_ deadline: Duration, _ action: @escaping @MainActor (BreakScheduler) -> Void) {
+        pending?.cancel()
         pending = time.schedule(at: .elapsed(deadline)) { [weak self] in
             if let self { action(self) }
         }
