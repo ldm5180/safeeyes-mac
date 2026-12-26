@@ -93,3 +93,16 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
     #expect(rounds.allSatisfy { $0.sorted() == ["long break 1", "long break 2", "long break 3"] })
     #expect(Set(rounds).count > 1)
 }
+
+@Test func fullQueueHasBothTypes() throws {
+    let queue = try makeQueue(shorts: 4, longs: 3)
+    #expect(!queue.isEmpty(.long))
+    #expect(!queue.isEmpty(.short))
+}
+
+@Test func fullQueueStartsWithAShortBreak() throws {
+    let queue = try makeQueue(shorts: 4, longs: 3)
+    #expect(queue.current.name == "break 1")
+    #expect(queue.current.name == "break 1")
+    #expect(queue.current.isShort)
+}
