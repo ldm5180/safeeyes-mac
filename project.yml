@@ -1,0 +1,31 @@
+# Generate the Xcode project with: xcodegen generate
+name: SafeEyesMac
+options:
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  SafeEyesCore:
+    path: SafeEyesCore
+targets:
+  SafeEyesMac:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - path: LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: SafeEyesCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.safeeyesmac
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_APP_SANDBOX: NO

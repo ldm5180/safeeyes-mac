@@ -123,4 +123,5 @@ import Testing
     rig.time.advance(by: 24 * 3600)
     #expect(rig.log == [])
     #expect(rig.menu().items[0].title == "No breaks available")
+    #expect(!rig.menu().allows(.disable(seconds: nil)))
 }
