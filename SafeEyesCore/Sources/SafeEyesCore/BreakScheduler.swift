@@ -17,6 +17,7 @@ import Foundation
     /// When the next warning is due, as a value of `TimeSource.uptime`.
     public private(set) var nextBreakAt: Duration?
     private var queue: BreakQueue?
+    private var restingSince: Duration?
     private var pending: (any Cancellable)?
     private let config: Config
     private let time: any TimeSource
@@ -34,6 +35,10 @@ import Foundation
 
     /// `nextBreakAt` is a value of `TimeSource.uptime`. Without it, or if it has passed, a full interval starts.
     public func start(nextBreakAt: Duration? = nil) {
+        if let restingSince, let long = queue?.upcoming(.long), time.uptime - restingSince > .seconds(long.duration) {
+            queue?.skipLongBreak()
+        }
+        restingSince = nil
         if let nextBreakAt, nextBreakAt > time.uptime {
             wait(until: nextBreakAt)
         } else {
@@ -44,6 +49,7 @@ import Foundation
     public func stop(resting: Bool = false) {
         pending?.cancel()
         state = resting ? .resting : .stopped
+        restingSince = resting ? time.uptime : nil
     }
 
     private func waitForInterval() {

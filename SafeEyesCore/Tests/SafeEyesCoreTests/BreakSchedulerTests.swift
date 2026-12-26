@@ -109,3 +109,15 @@ import Testing
     rig.time.advance(by: 11 * 60)
     #expect(rig.finished == ["13:15:55 break 1"])
 }
+
+@MainActor @Test func idleLongerThanALongBreakCountsAsOne() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 25)
+    idle(rig, seconds: 65)
+    rig.time.advance(by: 94 * 60)
+    #expect(rig.finished == [
+        "13:15:25 break 1", "13:31:55 break 2", "13:47:20 break 3", "14:02:45 break 4",
+        "14:18:10 break 1", "14:34:20 long break 1", "14:49:45 break 2",
+    ])
+}
