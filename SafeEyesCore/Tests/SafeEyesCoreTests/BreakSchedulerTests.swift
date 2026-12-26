@@ -99,3 +99,13 @@ import Testing
         "14:18:20 long break 1", "14:33:45 break 1",
     ])
 }
+
+@MainActor @Test func idlePartWayThroughAnIntervalKeepsTheTimeAlreadyWaited() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 5 * 60)
+    idle(rig, seconds: 30)
+    #expect(rig.feature.updates.last == "break 1 at 13:15:30")
+    rig.time.advance(by: 11 * 60)
+    #expect(rig.finished == ["13:15:55 break 1"])
+}

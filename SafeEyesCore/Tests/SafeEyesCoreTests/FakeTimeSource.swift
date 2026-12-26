@@ -30,7 +30,7 @@ import Testing
             let wait = delay(of: next)
             pass(wait)
             left -= wait
-            next.isDone = true
+            timers.removeAll { $0 === next }
             next.action()
         }
         timers.removeAll(where: \.isDone)
