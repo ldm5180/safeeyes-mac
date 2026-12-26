@@ -8,8 +8,17 @@ public struct BreakQueue {
     private var longs: [Break]
 
     public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
-        shorts = []
+        shorts = config.shortBreaks.map {
+            Break(type: .short, name: $0.name, time: config.shortBreakInterval, duration: config.shortBreakDuration)
+        }
         longs = []
-        if config.shortBreaks.isEmpty && config.longBreaks.isEmpty { return nil }
+        if shorts.isEmpty && config.longBreaks.isEmpty { return nil }
+    }
+
+    public func isEmpty(_ type: BreakType) -> Bool {
+        switch type {
+        case .short: shorts.isEmpty
+        case .long: longs.isEmpty
+        }
     }
 }

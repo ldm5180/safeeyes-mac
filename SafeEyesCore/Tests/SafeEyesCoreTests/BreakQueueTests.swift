@@ -28,3 +28,9 @@ private func makeQueue(shorts: Int, longs: Int, seed: UInt64? = nil) throws -> B
 @Test func queueWithoutBreaksIsNotCreated() {
     #expect(BreakQueue(config: Config()) == nil)
 }
+
+@Test func onlyShortQueueHasNoLongBreaks() throws {
+    let queue = try makeQueue(shorts: 3, longs: 0)
+    #expect(!queue.isEmpty(.short))
+    #expect(queue.isEmpty(.long))
+}
