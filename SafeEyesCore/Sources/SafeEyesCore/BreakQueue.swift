@@ -16,10 +16,10 @@ public struct BreakQueue {
 
     public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
-            Break(type: .short, name: $0.name, time: config.shortBreakInterval, duration: config.shortBreakDuration)
+            Break(.short, $0, interval: config.shortBreakInterval, duration: config.shortBreakDuration)
         }
         longs = config.longBreaks.map {
-            Break(type: .long, name: $0.name, time: config.longBreakInterval, duration: config.longBreakDuration)
+            Break(.long, $0, interval: config.longBreakInterval, duration: config.longBreakDuration)
         }
         longInterval = config.longBreakInterval
         randomOrder = config.randomOrder
@@ -74,5 +74,13 @@ public struct BreakQueue {
             (currentType, position) = (.short, nextShort)
             nextShort = (nextShort + 1) % shorts.count
         }
+    }
+}
+
+private extension Break {
+    init(_ type: BreakType, _ config: BreakConfig, interval: Int, duration: Int) {
+        self.init(
+            type: type, name: config.name, time: config.interval ?? interval,
+            duration: config.duration ?? duration, image: config.image, plugins: config.plugins)
     }
 }
