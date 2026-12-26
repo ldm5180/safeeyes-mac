@@ -22,7 +22,10 @@ public struct BreakQueue {
         }
         randomOrder = config.randomOrder
         self.random = random
-        if randomOrder { shorts.shuffle(using: &self.random) }
+        if randomOrder {
+            shorts.shuffle(using: &self.random)
+            longs.shuffle(using: &self.random)
+        }
         if shorts.isEmpty && longs.isEmpty { return nil }
         advance()
     }
@@ -39,7 +42,10 @@ public struct BreakQueue {
     /// Finishes the current break and moves to the next one.
     @discardableResult
     public mutating func next() -> Break {
-        if nextShort == 0, randomOrder { shorts.shuffle(using: &random) }
+        if randomOrder {
+            if currentType == .short, nextShort == 0 { shorts.shuffle(using: &random) }
+            if currentType == .long, nextLong == 0 { longs.shuffle(using: &random) }
+        }
         advance()
         return current
     }

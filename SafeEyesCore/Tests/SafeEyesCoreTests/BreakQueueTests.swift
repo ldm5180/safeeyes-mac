@@ -85,3 +85,11 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
         "long break 3", "long break 1", "long break 2", "long break 3",
     ])
 }
+
+@Test func randomLongBreaksUseEachBreakOncePerRound() throws {
+    var queue = try makeQueue(shorts: 0, longs: 3, seed: 5)
+    var rounds = [[queue.current.name] + names(&queue, 2)]
+    for _ in 1..<20 { rounds.append(names(&queue, 3)) }
+    #expect(rounds.allSatisfy { $0.sorted() == ["long break 1", "long break 2", "long break 3"] })
+    #expect(Set(rounds).count > 1)
+}
