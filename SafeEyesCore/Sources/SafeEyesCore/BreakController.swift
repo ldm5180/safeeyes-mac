@@ -9,6 +9,7 @@ import Foundation
 
     public let scheduler: BreakScheduler
     private let time: any TimeSource
+    private var reenable: (any Cancellable)?
 
     public init(scheduler: BreakScheduler, time: any TimeSource) {
         self.scheduler = scheduler
@@ -16,11 +17,14 @@ import Foundation
     }
 
     public func enable() {
+        reenable?.cancel()
         scheduler.start()
     }
     /// Until the given wall-clock time, or until turned on again.
     public func disable(until date: Date? = nil) {
+        reenable?.cancel()
         scheduler.stop()
+        reenable = date.map { time.schedule(at: .wall($0)) { [weak self] in self?.enable() } }
     }
     public func began(_ absence: Absence) {}
     public func ended(_ absence: Absence) {}
