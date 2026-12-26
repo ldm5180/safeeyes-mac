@@ -166,3 +166,17 @@ import Testing
         "13:15:00 warning break 1", "13:30:10 warning break 2", "13:30:20 start break 2", "13:30:35 completed",
     ])
 }
+
+@MainActor @Test func aFeatureCanPostponeTheStartWithoutAnotherWarning() {
+    let rig = Rig()
+    rig.feature.decision = { stage, _ in
+        stage == .start && rig.time.clock < "13:15:15" ? .postpone(.seconds(2)) : .proceed
+    }
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 12)
+    #expect(rig.scheduler.state == .warning)
+    #expect(rig.feature.updates.last == "break 1 at 13:15:04")
+    rig.time.advance(by: 30)
+    // Started exactly once, however many times it was postponed.
+    #expect(rig.feature.log == ["13:15:00 warning break 1", "13:15:16 start break 1", "13:15:31 completed"])
+}

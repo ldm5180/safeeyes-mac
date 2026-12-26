@@ -58,10 +58,14 @@ import Foundation
     }
 
     private func wait(until deadline: Duration) {
-        guard let queue else { return }
         state = .waiting
-        nextBreakAt = deadline
         at(deadline) { $0.warn() }
+        setNextBreak(at: deadline)
+    }
+
+    private func setNextBreak(at deadline: Duration) {
+        guard let queue else { return }
+        nextBreakAt = deadline
         let date = time.now + (deadline - time.uptime) / .seconds(1)
         features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
     }
@@ -76,10 +80,19 @@ import Foundation
 
     private func beginBreak() {
         guard let queue else { return }
-        guard decide(queue.current, at: .start) == .proceed else { return moveOn() }
+        switch decide(queue.current, at: .start) {
+        case .proceed: break
+        case .skip: return moveOn()
+        case .postpone(let delay): return postponeStart(by: delay)
+        }
         state = .onBreak
         features.forEach { $0.breakStarted(queue.current) }
         countDown(remaining: queue.current.duration, of: queue.current.duration)
+    }
+
+    private func postponeStart(by delay: Duration) {
+        after(delay) { $0.beginBreak() }
+        setNextBreak(at: (nextBreakAt ?? time.uptime) + delay)
     }
 
     private func countDown(remaining: Int, of duration: Int) {
