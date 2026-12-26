@@ -211,3 +211,14 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     var onlyLong = try makeQueue(shorts: 0, longs: 2)
     #expect(onlyLong.next(.short).name == "long break 2")
 }
+
+@Test func upcomingBreakOfEachType() throws {
+    var queue = try makeQueue(shorts: 4, longs: 3)
+    #expect(queue.upcoming(.short)?.name == "break 1")
+    #expect(queue.upcoming(.long)?.name == "long break 1")
+    #expect(names(&queue, 4).last == "long break 1")
+    #expect(queue.upcoming(.long)?.name == "long break 1")
+    #expect(queue.upcoming(.short)?.name == "break 1")
+    #expect(try makeQueue(shorts: 1, longs: 0).upcoming(.long) == nil)
+    #expect(try makeQueue(shorts: 0, longs: 1).upcoming(.short) == nil)
+}

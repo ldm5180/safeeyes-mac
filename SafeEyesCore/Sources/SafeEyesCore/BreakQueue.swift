@@ -39,6 +39,15 @@ public struct BreakQueue {
 
     public var current: Break { (currentType == .short ? shorts : longs)[position] }
 
+    /// The current break if it has this type, or else the next one that does.
+    public func upcoming(_ type: BreakType) -> Break? {
+        if current.type == type { return current }
+        switch type {
+        case .short: return shorts.isEmpty ? nil : shorts[nextShort]
+        case .long: return longs.isEmpty ? nil : longs[nextLong]
+        }
+    }
+
     /// Finishes the current break and moves to the next one.
     @discardableResult
     public mutating func next(_ requested: BreakType? = nil) -> Break {
