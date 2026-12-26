@@ -14,6 +14,8 @@ import Foundation
     }
 
     public private(set) var state = State.stopped
+    /// When the next warning is due, as a value of `TimeSource.uptime`.
+    public private(set) var nextBreakAt: Duration?
     private var queue: BreakQueue?
     private var pending: (any Cancellable)?
     private let config: Config
@@ -30,21 +32,31 @@ import Foundation
         queue = BreakQueue(config: config, random: random)
     }
 
-    public func start() {
-        waitForInterval()
+    /// `nextBreakAt` is a value of `TimeSource.uptime`. Without it, or if it has passed, a full interval starts.
+    public func start(nextBreakAt: Duration? = nil) {
+        if let nextBreakAt, nextBreakAt > time.uptime {
+            wait(until: nextBreakAt)
+        } else {
+            waitForInterval()
+        }
     }
 
     public func stop(resting: Bool = false) {
         pending?.cancel()
-        state = .stopped
+        state = resting ? .resting : .stopped
     }
 
     private func waitForInterval() {
         guard let queue else { return }
-        let wait = Duration.seconds(queue.current.time * 60)
+        wait(until: time.uptime + .seconds(queue.current.time * 60))
+    }
+
+    private func wait(until deadline: Duration) {
+        guard let queue else { return }
         state = .waiting
-        after(wait) { $0.warn() }
-        let date = time.now + wait / .seconds(1)
+        nextBreakAt = deadline
+        at(deadline) { $0.warn() }
+        let date = time.now + (deadline - time.uptime) / .seconds(1)
         features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
     }
 
@@ -75,7 +87,11 @@ import Foundation
     }
 
     private func after(_ wait: Duration, _ action: @escaping @MainActor (BreakScheduler) -> Void) {
-        pending = time.schedule(at: .elapsed(time.uptime + wait)) { [weak self] in
+        at(time.uptime + wait, action)
+    }
+
+    private func at(_ deadline: Duration, _ action: @escaping @MainActor (BreakScheduler) -> Void) {
+        pending = time.schedule(at: .elapsed(deadline)) { [weak self] in
             if let self { action(self) }
         }
     }

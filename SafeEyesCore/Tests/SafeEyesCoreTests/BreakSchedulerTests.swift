@@ -79,3 +79,23 @@ import Testing
         "13:30:10 break 1", "14:00:20 break 2", "14:30:30 break 3", "15:25:40 long break 1", "15:55:50 break 4",
     ])
 }
+
+/// Pauses the scheduler as Smart Pause does, and pushes the next break back by the same time.
+@MainActor private func idle(_ rig: Rig, seconds: Int) {
+    rig.scheduler.stop(resting: true)
+    #expect(rig.scheduler.state == .resting)
+    rig.time.advance(by: Double(seconds))
+    rig.scheduler.start(nextBreakAt: (rig.scheduler.nextBreakAt ?? .zero) + .seconds(seconds))
+}
+
+@MainActor @Test func shortIdlePushesTheNextBreakBack() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 25)
+    idle(rig, seconds: 30)
+    rig.time.advance(by: 78 * 60)
+    #expect(rig.finished == [
+        "13:15:25 break 1", "13:31:20 break 2", "13:46:45 break 3", "14:02:10 break 4",
+        "14:18:20 long break 1", "14:33:45 break 1",
+    ])
+}
