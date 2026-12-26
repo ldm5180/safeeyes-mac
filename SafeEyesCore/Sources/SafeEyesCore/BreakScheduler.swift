@@ -52,6 +52,12 @@ import Foundation
         restingSince = resting ? time.uptime : nil
     }
 
+    /// Ends the break early at the user's request.
+    public func skip() {
+        guard state == .onBreak else { return }
+        finishBreak(.skipped)
+    }
+
     private func waitForInterval() {
         guard let queue else { return }
         wait(until: time.uptime + .seconds(queue.current.time * 60))
@@ -96,13 +102,14 @@ import Foundation
     }
 
     private func countDown(remaining: Int, of duration: Int) {
-        guard remaining > 0 else { return finishBreak() }
+        guard remaining > 0 else { return finishBreak(.completed) }
         after(.seconds(1)) { $0.countDown(remaining: remaining - 1, of: duration) }
         features.forEach { $0.countdown(remaining: remaining, elapsed: duration - remaining) }
     }
 
-    private func finishBreak() {
-        features.forEach { $0.stopBreak(.completed) }
+    private func finishBreak(_ outcome: BreakOutcome) {
+        pending?.cancel()
+        features.forEach { $0.stopBreak(outcome) }
         moveOn()
     }
 

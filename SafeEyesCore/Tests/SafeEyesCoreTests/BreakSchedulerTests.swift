@@ -197,3 +197,16 @@ import Testing
     #expect(first?.log == [])
     #expect(rig.feature.log == [])
 }
+
+@MainActor @Test func theUserCanSkipABreak() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.scheduler.skip()  // Ignored: no break yet.
+    rig.time.advance(by: 15 * 60 + 14.5)
+    rig.scheduler.skip()
+    // Takes effect at once, not at the next second.
+    #expect(rig.feature.log.last == "13:15:14 skipped")
+    #expect(rig.scheduler.state == .waiting)
+    #expect(rig.feature.updates.last?.hasPrefix("break 2 ") == true)
+    #expect(rig.time.pendingCount == 1)
+}
