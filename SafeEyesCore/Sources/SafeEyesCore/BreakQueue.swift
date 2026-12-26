@@ -21,4 +21,6 @@ public struct BreakQueue {
         case .long: longs.isEmpty
         }
     }
+
+    public var current: Break { shorts[0] }
 }

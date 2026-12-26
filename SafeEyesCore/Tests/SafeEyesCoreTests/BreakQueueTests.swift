@@ -34,3 +34,10 @@ private func makeQueue(shorts: Int, longs: Int, seed: UInt64? = nil) throws -> B
     #expect(!queue.isEmpty(.short))
     #expect(queue.isEmpty(.long))
 }
+
+@Test func readingTheCurrentShortBreakDoesNotAdvance() throws {
+    let queue = try makeQueue(shorts: 3, longs: 0)
+    #expect(queue.current.name == "break 1")
+    #expect(queue.current.name == "break 1")
+    #expect(queue.current.isShort)
+}
