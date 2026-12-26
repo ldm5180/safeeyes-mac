@@ -69,3 +69,10 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
     #expect(!queue.isEmpty(.long))
     #expect(queue.isEmpty(.short))
 }
+
+@Test func readingTheCurrentLongBreakDoesNotAdvance() throws {
+    let queue = try makeQueue(shorts: 0, longs: 3)
+    #expect(queue.current.name == "long break 1")
+    #expect(queue.current.name == "long break 1")
+    #expect(queue.current.isLong)
+}

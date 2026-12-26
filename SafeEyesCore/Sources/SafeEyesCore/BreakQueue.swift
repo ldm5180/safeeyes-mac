@@ -7,6 +7,7 @@ public struct BreakQueue {
     private var shorts: [Break]
     private var longs: [Break]
     private var nextShort = 1
+    private var currentType = BreakType.short
     private var position = 0
     private let randomOrder: Bool
     private var random: any RandomNumberGenerator
@@ -22,6 +23,7 @@ public struct BreakQueue {
         self.random = random
         if randomOrder { shorts.shuffle(using: &self.random) }
         if shorts.isEmpty && longs.isEmpty { return nil }
+        if shorts.isEmpty { currentType = .long }
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {
@@ -31,7 +33,7 @@ public struct BreakQueue {
         }
     }
 
-    public var current: Break { shorts[position] }
+    public var current: Break { (currentType == .short ? shorts : longs)[position] }
 
     /// Finishes the current break and moves to the next one.
     @discardableResult
