@@ -234,3 +234,16 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     #expect(BreakQueue(config: config, startingAt: "long break 1")?.current.name == "long break 1")
     #expect(BreakQueue(config: config, startingAt: "removed")?.current.name == "break 1")
 }
+
+@Test func noBreakIsLongerThanAnHour() throws {
+    var config = Config()
+    config.shortBreaks = [BreakConfig("own duration", duration: 100_000), BreakConfig("default")]
+    config.longBreaks = [BreakConfig("long")]
+    config.shortBreakDuration = 3601
+    config.longBreakDuration = 7200
+    config.randomOrder = false
+    var queue = try #require(BreakQueue(config: config))
+    #expect(queue.current.duration == 3600)
+    #expect(queue.next().duration == 3600)
+    #expect(queue.upcoming(.long)?.duration == 3600)
+}

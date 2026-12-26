@@ -2,6 +2,9 @@
 // Copyright (C) 2017 Gobinath
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+/// The longest break in seconds, so that a mistake in the settings can't block the Mac for hours.
+private let longestBreak = 3600
+
 /// Decides which break comes next. Long breaks come round once enough short ones have finished.
 public struct BreakQueue {
     private var shorts: [Break]
@@ -96,6 +99,6 @@ private extension Break {
     init(_ type: BreakType, _ config: BreakConfig, interval: Int, duration: Int) {
         self.init(
             type: type, name: config.name, time: config.interval ?? interval,
-            duration: config.duration ?? duration, image: config.image, plugins: config.plugins)
+            duration: min(config.duration ?? duration, longestBreak), image: config.image, plugins: config.plugins)
     }
 }
