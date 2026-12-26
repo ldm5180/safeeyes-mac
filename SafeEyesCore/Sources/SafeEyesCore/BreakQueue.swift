@@ -41,7 +41,7 @@ public struct BreakQueue {
 
     /// Finishes the current break and moves to the next one.
     @discardableResult
-    public mutating func next() -> Break {
+    public mutating func next(_ requested: BreakType? = nil) -> Break {
         switch currentType {
         case .short:
             if !longs.isEmpty { longs[nextLong].time -= current.time }
@@ -52,7 +52,7 @@ public struct BreakQueue {
             if currentType == .short, nextShort == 0 { shorts.shuffle(using: &random) }
             if currentType == .long, nextLong == 0 { longs.shuffle(using: &random) }
         }
-        advance()
+        advance(to: requested)
         return current
     }
 
@@ -63,8 +63,9 @@ public struct BreakQueue {
         if currentType == .long { advance() }
     }
 
-    private mutating func advance() {
-        let longIsDue = shorts.isEmpty || !longs.isEmpty && longs[nextLong].time <= shorts[nextShort].time
+    private mutating func advance(to requested: BreakType? = nil) {
+        let longIsDue = shorts.isEmpty
+            || !longs.isEmpty && (requested == .long || longs[nextLong].time <= shorts[nextShort].time)
         if longIsDue {
             (currentType, position) = (.long, nextLong)
             nextLong = (nextLong + 1) % longs.count

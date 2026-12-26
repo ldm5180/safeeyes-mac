@@ -195,3 +195,19 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     queue.skipLongBreak()
     #expect(names(&queue, 1) == ["long"])
 }
+
+@Test func aTypeOfBreakCanBeRequested() throws {
+    var queue = try makeQueue(shorts: 4, longs: 3)
+    #expect(queue.next(.long).name == "long break 1")
+    // The request used up break 1.
+    #expect(names(&queue, 4) == ["break 2", "break 3", "break 4", "break 1"])
+    #expect(queue.next().name == "long break 2")
+    #expect(queue.next(.short).name == "break 2")
+}
+
+@Test func requestingATypeThatDoesNotExistGivesTheOther() throws {
+    var onlyShort = try makeQueue(shorts: 2, longs: 0)
+    #expect(onlyShort.next(.long).name == "break 2")
+    var onlyLong = try makeQueue(shorts: 0, longs: 2)
+    #expect(onlyLong.next(.short).name == "long break 2")
+}
