@@ -1,0 +1,19 @@
+# Throwaway: phase 1 of MACOS_PLAN.md. Do not copy into the app untested.
+name: OverlayExperiment
+options:
+  deploymentTarget:
+    macOS: "14.0"
+targets:
+  OverlayExperiment:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.safeeyesmac.overlay-experiment
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_APP_SANDBOX: NO
