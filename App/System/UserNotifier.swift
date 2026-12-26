@@ -11,7 +11,7 @@ import UserNotifications
         center.delegate = self
         // Asks only the first time.
         center.requestAuthorization(options: [.alert]) { allowed, error in
-            log.notice("Notifications allowed: \(allowed) \(error?.localizedDescription ?? "")")
+            log.notice("Notifications allowed: \(allowed) \(error?.localizedDescription ?? "", privacy: .public)")
         }
     }
 
@@ -20,7 +20,7 @@ import UserNotifications
         content.title = "Safe Eyes"
         content.body = text
         center.add(UNNotificationRequest(identifier: Self.id, content: content, trigger: nil)) { error in
-            if let error { log.error("Can't notify: \(error.localizedDescription)") }
+            if let error { log.error("Can't notify: \(error.localizedDescription, privacy: .public)") }
         }
     }
 

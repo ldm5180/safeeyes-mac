@@ -10,7 +10,7 @@ import ServiceManagement
         do {
             if isEnabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
         } catch {
-            log.error("Can't change the login item: \(error.localizedDescription)")
+            log.error("Can't change the login item: \(error.localizedDescription, privacy: .public)")
             NSApp.activate(ignoringOtherApps: true)
             NSAlert(error: error).runModal()
         }

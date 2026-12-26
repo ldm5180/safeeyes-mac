@@ -196,6 +196,9 @@ From `safeeyes/core.py`, `model.py` and the Smart Pause plugin.
 - A long break keeps its own `interval` override. The original replaces it with the default after the first use.
 - A long pause that counts as a long break doesn't reset the short breaks' own intervals.
 - The countdown and the end of a break go to the features that took part in that break. The original sends them to every enabled plugin.
+- No break lasts longer than an hour.
+- The warning notification is also removed when the break is called off or put off.
+- "Disable for N seconds" works to the second. The original rounds down to whole minutes, so 30 seconds means until restart.
 - Asking for a type of break that isn't configured does nothing. The original starts one of the other type.
 - `postpone_if_active` never applies to a requested break. The original still postpones one requested during the warning.
 - Deciding whether a break happens is separate from announcing that it started.
@@ -310,6 +313,13 @@ Then the app itself, checked by hand:
 - [ ] **Sleep/wake** via `NSWorkspace.shared.notificationCenter`, and lock/unlock via the distributed notifications `com.apple.screenIsLocked` and `com.apple.screenIsUnlocked` (undocumented but widely used).
 - [ ] **Launch at login** via `SMAppService.mainApp`. Read its status rather than storing your own copy.
 - [ ] **Safety:** cap any break at 60 minutes, and always tear the overlay down on errors.
+
+**Status** (2026-12-26): the logic in the table is built and tested, and the app builds with warnings as errors. A box above is ticked only once it has been checked on screen.
+- Notifications are refused ("not allowed for this application") when the app runs from `/private/tmp`. From the repo's `build` folder macOS asks for permission as usual.
+- The display turning off locked the screen during the first test run: the app paused and showed no break.
+- Changes to the settings file take effect the next time the app starts. The settings window in phase 4 should apply them at once.
+- `persist_state` is read but does nothing yet.
+- Opening the app again shows its menu, because the menu bar icon can be hidden when the menu bar is full.
 
 **Then use it for a week before continuing.** Edit the JSON file by hand meanwhile.
 
