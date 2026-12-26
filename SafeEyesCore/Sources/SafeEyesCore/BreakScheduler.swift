@@ -33,6 +33,8 @@ import Foundation
         queue = BreakQueue(config: config, random: random)
     }
 
+    public func hasBreaks(_ type: BreakType) -> Bool { queue.map { !$0.isEmpty(type) } ?? false }
+
     /// `nextBreakAt` is a value of `TimeSource.uptime`. Without it, or if it has passed, a full interval starts.
     public func start(nextBreakAt: Duration? = nil) {
         guard state == .stopped || state == .resting else { return }
