@@ -65,3 +65,17 @@ import Testing
     rig.scheduler.stop()
     #expect(rig.scheduler.state == .stopped)
 }
+
+@MainActor @Test func longBreakCanBeLongerThanTheShortInterval() {
+    let rig = Rig {
+        $0.shortBreakDuration = 300
+        $0.shortBreakInterval = 25
+        $0.longBreakDuration = 1800
+        $0.longBreakInterval = 100
+    }
+    rig.scheduler.start()
+    rig.time.advance(by: 176 * 60)
+    #expect(rig.finished == [
+        "13:30:10 break 1", "14:00:20 break 2", "14:30:30 break 3", "15:25:40 long break 1", "15:55:50 break 4",
+    ])
+}
