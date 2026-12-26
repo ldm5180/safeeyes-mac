@@ -54,7 +54,7 @@ import Foundation
         state = resting ? .resting : .stopped
         restingSince = resting ? time.uptime : nil
         if wasOnBreak {
-            features.forEach { $0.stopBreak(.completed) }
+            activeFeatures.forEach { $0.stopBreak(.completed) }
             queue?.next()
         }
     }
@@ -143,14 +143,22 @@ import Foundation
     private func endBreak(_ outcome: BreakOutcome) -> Bool {
         pending?.cancel()
         state = .waiting
-        features.forEach { $0.stopBreak(outcome) }
+        activeFeatures.forEach { $0.stopBreak(outcome) }
         return state == .waiting
+    }
+
+    /// The features that take part in the current break. A break's own `plugins` list overrides the settings.
+    private var activeFeatures: [any Feature] {
+        let chosen = queue?.current.plugins ?? []
+        return features.filter {
+            $0.allowsBreakOverride && !chosen.isEmpty ? chosen.contains($0.id) : $0.isEnabled
+        }
     }
 
     /// Tells the features something, but stops if one of them changes the state, for example by stopping the scheduler.
     private func tell(_ message: (any Feature) -> Void) {
         let current = state
-        for feature in features where state == current { message(feature) }
+        for feature in activeFeatures where state == current { message(feature) }
     }
 
     /// Uses up the current break and waits for the next one.
@@ -161,7 +169,7 @@ import Foundation
 
     /// Asks each feature in order. The first one that objects decides.
     private func decide(_ b: Break, at stage: BreakStage, requested: Bool = false) -> BreakDecision {
-        for feature in features {
+        for feature in activeFeatures {
             let decision = feature.decide(b, at: stage, requestedByUser: requested)
             if decision != .proceed { return decision }
         }

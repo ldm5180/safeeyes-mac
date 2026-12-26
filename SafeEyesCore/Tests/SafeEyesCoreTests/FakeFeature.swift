@@ -6,6 +6,8 @@ import Foundation
 @MainActor final class FakeFeature: Feature {
     let id: String
     let time: FakeTimeSource
+    var isEnabled = true
+    var allowsBreakOverride = true
     var log: [String] = []
     var updates: [String] = []
     var countdowns: [Int] = []

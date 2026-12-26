@@ -9,6 +9,10 @@ public enum BreakOutcome: Sendable { case completed, skipped, postponed }
 @MainActor public protocol Feature: AnyObject {
     /// The same id as the Safe Eyes plugin.
     var id: String { get }
+    /// Turned on in the settings.
+    var isEnabled: Bool { get }
+    /// Whether a break's own `plugins` list can turn this feature on or off for that break.
+    var allowsBreakOverride: Bool { get }
     func nextBreakUpdated(_ b: Break, at date: Date)
     /// Decides only; must have no side effects. Postpone is valid only at `.start`.
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision
@@ -21,6 +25,8 @@ public enum BreakOutcome: Sendable { case completed, skipped, postponed }
 }
 
 public extension Feature {
+    var isEnabled: Bool { true }
+    var allowsBreakOverride: Bool { true }
     func nextBreakUpdated(_ b: Break, at date: Date) {}
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision { .proceed }
     func warningStarted(_ b: Break) {}

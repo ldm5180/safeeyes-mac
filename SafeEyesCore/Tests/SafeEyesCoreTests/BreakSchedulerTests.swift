@@ -390,3 +390,46 @@ func aFeatureCanStopTheSchedulerInACallback(moment: String) {
     #expect(rig.time.pendingCount == 0)
     #expect(rig.feature.log.filter { $0.hasSuffix("completed") }.count <= 1)
 }
+
+@MainActor @Test func aDayOfDefaults() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 24 * 3600 - 1)
+    // One round is 4 short breaks and a long one: 4 x 15:25 + 16:10 = 77:50, so 18 rounds and a bit.
+    let round = 77 * 60 + 50
+    var expected: [String] = []
+    for i in 0..<92 {
+        let isLong = i % 5 == 4
+        let end = 13 * 3600 + i / 5 * round + (isLong ? round : (i % 5 + 1) * 925)
+        let clock = [end / 3600 % 24, end / 60 % 60, end % 60].map { ($0 < 10 ? "0" : "") + "\($0)" }.joined(separator: ":")
+        expected.append("\(clock) \(isLong ? "long break \(i / 5 % 3 + 1)" : "break \(i % 5 + 1)")")
+    }
+    #expect(rig.finished == expected)
+}
+
+@MainActor @Test func aBreakCanChooseItsFeatures() {
+    var features: [FakeFeature] = []
+    let rig = Rig({
+        $0.shortBreaks = [BreakConfig("plain"), BreakConfig("custom", plugins: ["off", "fixed-off"])]
+        $0.longBreaks = []
+    }, features: { time in
+        features = ["on", "off", "fixed-on", "fixed-off"].map { FakeFeature(id: $0, time: time) }
+        for feature in features {
+            feature.isEnabled = feature.id.hasSuffix("on")
+            feature.allowsBreakOverride = !feature.id.hasPrefix("fixed")
+        }
+        return features
+    })
+    rig.scheduler.start()
+    rig.scheduler.takeBreak()
+    rig.scheduler.skip()
+    func heard() -> [String] { features.filter { !$0.log.isEmpty }.map(\.id) }
+    #expect(heard() == ["on", "fixed-on"])
+    features.forEach { $0.log = []; $0.countdowns = [] }
+    rig.scheduler.takeBreak()
+    rig.scheduler.skip()
+    #expect(heard() == ["off", "fixed-on"])
+    // Whoever hears about the start also hears the countdown and the end.
+    #expect(features.filter { !$0.countdowns.isEmpty }.map(\.id) == ["off", "fixed-on"])
+    #expect(features[1].log == ["13:00:00 start custom", "13:00:00 skipped"])
+}
