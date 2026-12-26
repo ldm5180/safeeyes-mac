@@ -133,3 +133,22 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
     // Long break 2 is used up, as in the original.
     #expect(names(&queue, 4) == ["break 2", "break 3", "break 4", "long break 3"])
 }
+
+@Test func randomFullQueueUsesEveryBreakInEachRound() throws {
+    var queue = try makeQueue(shorts: 4, longs: 3, seed: 5)
+    var all = [queue.current.name] + names(&queue, 299)
+    var shortRounds: [[String]] = [], longRounds: [[String]] = []
+    while !all.isEmpty {
+        var longs: [String] = []
+        for _ in 0..<3 {
+            shortRounds.append(Array(all.prefix(4)))
+            longs.append(all[4])
+            all.removeFirst(5)
+        }
+        longRounds.append(longs)
+    }
+    #expect(shortRounds.allSatisfy { $0.sorted() == ["break 1", "break 2", "break 3", "break 4"] })
+    #expect(longRounds.allSatisfy { $0.sorted() == ["long break 1", "long break 2", "long break 3"] })
+    #expect(Set(shortRounds).count > 1)
+    #expect(Set(longRounds).count > 1)
+}
