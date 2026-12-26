@@ -26,6 +26,7 @@ public struct Config: Equatable, Sendable {
     /// Seconds.
     public var shortBreakDuration = 15
     public var longBreakDuration = 60
+    public var preBreakWarningTime = 10
     public var randomOrder = true
 
     public init() {}
