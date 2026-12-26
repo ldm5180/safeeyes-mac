@@ -31,12 +31,7 @@ import Foundation
     }
 
     public func start() {
-        guard let queue else { return }
-        let wait = Duration.seconds(queue.current.time * 60)
-        state = .waiting
-        pending = time.schedule(at: .elapsed(time.uptime + wait)) { [weak self] in self?.warn() }
-        let date = time.now + wait / .seconds(1)
-        features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
+        waitForInterval()
     }
 
     public func stop(resting: Bool = false) {
@@ -44,9 +39,44 @@ import Foundation
         state = .stopped
     }
 
+    private func waitForInterval() {
+        guard let queue else { return }
+        let wait = Duration.seconds(queue.current.time * 60)
+        state = .waiting
+        after(wait) { $0.warn() }
+        let date = time.now + wait / .seconds(1)
+        features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
+    }
+
     private func warn() {
         guard let queue else { return }
         state = .warning
+        after(.seconds(config.preBreakWarningTime)) { $0.beginBreak() }
         features.forEach { $0.warningStarted(queue.current) }
+    }
+
+    private func beginBreak() {
+        guard let queue else { return }
+        state = .onBreak
+        features.forEach { $0.breakStarted(queue.current) }
+        countDown(remaining: queue.current.duration, of: queue.current.duration)
+    }
+
+    private func countDown(remaining: Int, of duration: Int) {
+        guard remaining > 0 else { return finishBreak() }
+        after(.seconds(1)) { $0.countDown(remaining: remaining - 1, of: duration) }
+        features.forEach { $0.countdown(remaining: remaining, elapsed: duration - remaining) }
+    }
+
+    private func finishBreak() {
+        features.forEach { $0.stopBreak(.completed) }
+        queue?.next()
+        waitForInterval()
+    }
+
+    private func after(_ wait: Duration, _ action: @escaping @MainActor (BreakScheduler) -> Void) {
+        pending = time.schedule(at: .elapsed(time.uptime + wait)) { [weak self] in
+            if let self { action(self) }
+        }
     }
 }

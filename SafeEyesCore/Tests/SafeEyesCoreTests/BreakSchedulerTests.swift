@@ -49,3 +49,19 @@ import Testing
     #expect(rig.scheduler.state == .stopped)
     #expect(rig.time.pendingCount == 0)
 }
+
+@MainActor @Test func fullRunWithDefaults() {
+    let rig = Rig()
+    rig.scheduler.start()
+    rig.time.advance(by: 15 * 60 + 25)
+    #expect(rig.feature.log == ["13:15:00 warning break 1", "13:15:10 start break 1", "13:15:25 completed"])
+    #expect(rig.feature.countdowns == Array((1...15).reversed()))
+    #expect(rig.scheduler.state == .waiting)
+    rig.time.advance(by: 78 * 60)
+    #expect(rig.finished == [
+        "13:15:25 break 1", "13:30:50 break 2", "13:46:15 break 3", "14:01:40 break 4",
+        "14:17:50 long break 1", "14:33:15 break 1",
+    ])
+    rig.scheduler.stop()
+    #expect(rig.scheduler.state == .stopped)
+}
