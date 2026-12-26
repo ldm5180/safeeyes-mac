@@ -10,3 +10,9 @@ import Testing
     #expect(b.isShort)
     #expect(!b.isLong)
 }
+
+@Test func longBreakIsLong() {
+    let b = Break(type: .long, name: "long break", time: 75, duration: 60)
+    #expect(!b.isShort)
+    #expect(b.isLong)
+}

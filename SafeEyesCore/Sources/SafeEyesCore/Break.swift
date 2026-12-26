@@ -25,5 +25,5 @@ public struct Break: Equatable, Sendable {
     }
 
     public var isShort: Bool { type == .short }
-    public var isLong: Bool { false }
+    public var isLong: Bool { type == .long }
 }
