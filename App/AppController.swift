@@ -23,13 +23,24 @@ let log = Logger(subsystem: "local.safeeyesmac", category: "app")
             timeSinceInput: { IdleMonitor.read().timeSinceInput }))
         power = PowerMonitor(controller: engine.controller, clock: clock.alarms)
 
-        screen.onKey = { [engine] in engine.breakScreen.press($0) }
-        screen.onAction = { [engine] in engine.breakScreen.perform($0) }
+        screen.onKey = { [engine] key in
+            // Never log which other keys were typed.
+            if key != .other { log.notice("Key: \(String(describing: key), privacy: .public)") }
+            engine.breakScreen.press(key)
+        }
+        screen.onAction = { [engine] action in
+            log.notice("Button: \(String(describing: action), privacy: .public)")
+            engine.breakScreen.perform(action)
+        }
         menuBar.model = { [engine] in
             engine.menu(opensAtLogin: LoginItem.isEnabled) { $0.formatted(date: .omitted, time: .shortened) }
         }
         menuBar.onAction = { [weak self] in self?.perform($0) }
-        engine.onChange = { [menuBar] in menuBar.refresh() }
+        engine.onChange = { [engine, menuBar] in
+            menuBar.refresh()
+            // An open menu would keep the keyboard during the break.
+            if engine.controller.scheduler.state == .onBreak { menuBar.closeMenu() }
+        }
         engine.start()
         menuBar.refresh()
         log.notice("Started; \(problems.count) problems in the settings")

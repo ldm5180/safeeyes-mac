@@ -317,6 +317,12 @@ Then the app itself, checked by hand:
 **Status** (2026-12-26): the logic in the table is built and tested, and the app builds with warnings as errors. A box above is ticked only once it has been checked on screen.
 - Notifications are refused ("not allowed for this application") when the app runs from `/private/tmp`. From the repo's `build` folder macOS asks for permission as usual.
 - The display turning off locked the screen during the first test run: the app paused and showed no break.
+- **On-screen results** (built-in display plus virtual ones; nothing real or DisplayLink yet):
+  - Normal mode covered two displays at once, and one added mid-break within about 0.05 s. Removing it left the others covered.
+  - Strict mode covered the built-in display, hid Skip, and had the keyboard back 0.1 s after Calculator took it.
+  - The countdown, the greyed-out buttons for the first 2 s and the closing at the end all worked.
+  - An open menu closes when a break starts. Before that fix, whether it held on to the keyboard was not established.
+  - Still to check by hand: Esc, Space and the buttons, sounds, notifications (currently not allowed on this Mac), choosing menu items, open at login, sleep and wake, unlock, images, Smart Pause.
 - Changes to the settings file take effect the next time the app starts. The settings window in phase 4 should apply them at once.
 - `persist_state` is read but does nothing yet.
 - Opening the app again shows its menu, because the menu bar icon can be hidden when the menu bar is full.

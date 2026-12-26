@@ -33,6 +33,8 @@ import SafeEyesCore
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
+    func closeMenu() { menu.cancelTrackingWithoutAnimation() }
+
     private func fill(_ menu: NSMenu, with items: [MenuItem]) {
         // Change items in place, so that an open menu or submenu stays usable.
         while menu.numberOfItems > items.count { menu.removeItem(at: menu.numberOfItems - 1) }
