@@ -8,13 +8,20 @@ public struct BreakQueue {
     private var longs: [Break]
     private var nextShort = 1
     private var position = 0
+    private let randomOrder: Bool
+    private var random: any RandomNumberGenerator
 
     public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
             Break(type: .short, name: $0.name, time: config.shortBreakInterval, duration: config.shortBreakDuration)
         }
-        longs = []
-        if shorts.isEmpty && config.longBreaks.isEmpty { return nil }
+        longs = config.longBreaks.map {
+            Break(type: .long, name: $0.name, time: config.longBreakInterval, duration: config.longBreakDuration)
+        }
+        randomOrder = config.randomOrder
+        self.random = random
+        if randomOrder { shorts.shuffle(using: &self.random) }
+        if shorts.isEmpty && longs.isEmpty { return nil }
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {
@@ -29,8 +36,12 @@ public struct BreakQueue {
     /// Finishes the current break and moves to the next one.
     @discardableResult
     public mutating func next() -> Break {
-        position = nextShort % shorts.count
-        nextShort = position + 1
+        if nextShort == shorts.count {
+            nextShort = 0
+            if randomOrder { shorts.shuffle(using: &random) }
+        }
+        position = nextShort
+        nextShort += 1
         return current
     }
 }

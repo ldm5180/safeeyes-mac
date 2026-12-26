@@ -53,3 +53,19 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
         "break 2", "break 3", "break 1", "break 2", "break 3", "break 1", "break 2", "break 3",
     ])
 }
+
+// The original compares each round only with the one before, which passes or fails by seed:
+// a fair shuffle of three repeats itself one time in six. Over 20 rounds the order must change.
+@Test func randomShortBreaksUseEachBreakOncePerRound() throws {
+    var queue = try makeQueue(shorts: 3, longs: 0, seed: 5)
+    var rounds = [[queue.current.name] + names(&queue, 2)]
+    for _ in 1..<20 { rounds.append(names(&queue, 3)) }
+    #expect(rounds.allSatisfy { $0.sorted() == ["break 1", "break 2", "break 3"] })
+    #expect(Set(rounds).count > 1)
+}
+
+@Test func onlyLongQueueHasNoShortBreaks() throws {
+    let queue = try makeQueue(shorts: 0, longs: 3)
+    #expect(!queue.isEmpty(.long))
+    #expect(queue.isEmpty(.short))
+}
