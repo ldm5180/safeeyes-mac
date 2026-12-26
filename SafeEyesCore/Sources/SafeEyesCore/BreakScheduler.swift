@@ -48,7 +48,10 @@ import Foundation
     }
 
     public func stop(resting: Bool = false) {
-        guard state != .stopped, state != .resting else { return }
+        guard state != .stopped, state != .resting else {
+            if state == .resting && !resting { state = .stopped }
+            return
+        }
         pending?.cancel()
         let wasOnBreak = state == .onBreak
         state = resting ? .resting : .stopped
