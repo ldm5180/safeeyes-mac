@@ -68,6 +68,7 @@ import Foundation
 
     private func warn() {
         guard let queue else { return }
+        guard decide(queue.current, at: .warning) == .proceed else { return moveOn() }
         state = .warning
         after(.seconds(config.preBreakWarningTime)) { $0.beginBreak() }
         features.forEach { $0.warningStarted(queue.current) }
@@ -88,8 +89,22 @@ import Foundation
 
     private func finishBreak() {
         features.forEach { $0.stopBreak(.completed) }
+        moveOn()
+    }
+
+    /// Uses up the current break and waits for the next one.
+    private func moveOn() {
         queue?.next()
         waitForInterval()
+    }
+
+    /// Asks each feature in order. The first one that objects decides.
+    private func decide(_ b: Break, at stage: BreakStage) -> BreakDecision {
+        for feature in features {
+            let decision = feature.decide(b, at: stage, requestedByUser: false)
+            if decision != .proceed { return decision }
+        }
+        return .proceed
     }
 
     private func after(_ wait: Duration, _ action: @escaping @MainActor (BreakScheduler) -> Void) {

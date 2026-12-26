@@ -145,3 +145,14 @@ import Testing
     rig.scheduler.start()
     #expect(rig.feature.updates.last?.hasPrefix("long break 1 ") == true)
 }
+
+// MARK: - Not in the original tests
+
+@MainActor @Test func aFeatureCanSkipABreakAtTheWarning() {
+    let rig = Rig()
+    rig.feature.decision = { stage, _ in stage == .warning && rig.time.clock == "13:15:00" ? .skip : .proceed }
+    rig.scheduler.start()
+    rig.time.advance(by: 31 * 60)
+    // Break 1 is used up, and a whole new interval starts.
+    #expect(rig.feature.log == ["13:30:00 warning break 2", "13:30:10 start break 2", "13:30:25 completed"])
+}
