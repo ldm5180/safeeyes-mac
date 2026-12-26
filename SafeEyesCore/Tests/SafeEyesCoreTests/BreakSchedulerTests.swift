@@ -36,3 +36,16 @@ import Testing
     rig.scheduler.stop()
     #expect(rig.feature.updates == [])
 }
+
+@MainActor @Test func startWaitsForTheFirstBreakThenWarns() {
+    let rig = Rig()
+    rig.scheduler.start()
+    #expect(rig.scheduler.state == .waiting)
+    #expect(rig.feature.updates == ["break 1 at 13:15:00"])
+    rig.time.advance(by: 15 * 60)
+    #expect(rig.scheduler.state == .warning)
+    #expect(rig.feature.log == ["13:15:00 warning break 1"])
+    rig.scheduler.stop()
+    #expect(rig.scheduler.state == .stopped)
+    #expect(rig.time.pendingCount == 0)
+}

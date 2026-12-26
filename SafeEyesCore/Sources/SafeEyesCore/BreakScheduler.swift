@@ -31,9 +31,22 @@ import Foundation
     }
 
     public func start() {
-        guard queue != nil else { return }
-        features.forEach { $0.nextBreakUpdated(Break(type: .short, name: "?", time: 0, duration: 0), at: time.now) }
+        guard let queue else { return }
+        let wait = Duration.seconds(queue.current.time * 60)
+        state = .waiting
+        pending = time.schedule(at: .elapsed(time.uptime + wait)) { [weak self] in self?.warn() }
+        let date = time.now + wait / .seconds(1)
+        features.forEach { $0.nextBreakUpdated(queue.current, at: date) }
     }
 
-    public func stop(resting: Bool = false) {}
+    public func stop(resting: Bool = false) {
+        pending?.cancel()
+        state = .stopped
+    }
+
+    private func warn() {
+        guard let queue else { return }
+        state = .warning
+        features.forEach { $0.warningStarted(queue.current) }
+    }
 }
