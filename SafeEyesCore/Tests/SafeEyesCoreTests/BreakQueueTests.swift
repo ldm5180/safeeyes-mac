@@ -178,3 +178,12 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     config.shortBreaks = [BreakConfig("zero", duration: 0)]
     #expect(BreakQueue(config: config) == nil)
 }
+
+// Deliberate change: the original subtracts the following short break's time instead.
+@Test func finishedBreakSubtractsItsOwnTimeFromTheLongBreak() throws {
+    var queue = try makeQueue(
+        shorts: [BreakConfig("a", interval: 10), BreakConfig("b", interval: 20), BreakConfig("c", interval: 15)],
+        longs: [BreakConfig("long")])
+    #expect(names(&queue, 4) == ["b", "c", "a", "long"])
+    #expect(queue.current.time == 75 - 10 - 20 - 15 - 10)
+}
