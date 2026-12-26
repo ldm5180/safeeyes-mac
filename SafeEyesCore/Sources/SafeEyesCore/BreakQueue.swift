@@ -10,7 +10,6 @@ public struct BreakQueue {
     private var nextLong = 0
     private var currentType = BreakType.short
     private var position = 0
-    private let shortInterval: Int
     private let longInterval: Int
     private let randomOrder: Bool
     private var random: any RandomNumberGenerator
@@ -22,7 +21,6 @@ public struct BreakQueue {
         longs = config.longBreaks.map {
             Break(type: .long, name: $0.name, time: config.longBreakInterval, duration: config.longBreakDuration)
         }
-        shortInterval = config.shortBreakInterval
         longInterval = config.longBreakInterval
         randomOrder = config.randomOrder
         self.random = random
