@@ -118,3 +118,36 @@ import Testing
     controller.enable()
     #expect(rig.feature.updates.last?.hasPrefix("long break 1 ") == true)
 }
+
+/// Every order in which sleep and lock can begin, and wake and unlock can end.
+@MainActor @Test(arguments: [
+    "sleep lock wake unlock", "sleep lock unlock wake", "lock sleep wake unlock", "lock sleep unlock wake",
+    "sleep wake lock unlock", "sleep sleep wake wake", "lock lock sleep unlock wake unlock", "wake unlock sleep wake",
+]) func anyOrderOfSleepAndLockEventsEndsRunning(events: String) {
+    let rig = Rig(), controller = BreakController(scheduler: rig.scheduler, time: rig.time)
+    controller.enable()
+    var asleep = false, locked = false
+    for event in events.split(separator: " ") {
+        switch event {
+        case "sleep": controller.began(.asleep); asleep = true
+        case "lock": controller.began(.locked); locked = true
+        case "wake": controller.ended(.asleep); asleep = false
+        default: controller.ended(.locked); locked = false
+        }
+        #expect(rig.scheduler.state == (asleep || locked ? .resting : .waiting))
+        #expect(rig.time.pendingCount == (asleep || locked ? 0 : 1))
+    }
+}
+
+@MainActor @Test func theControllerKnowsWhenBreaksComeBack() {
+    let rig = Rig(), controller = BreakController(scheduler: rig.scheduler, time: rig.time)
+    controller.enable()
+    let later = rig.time.now + 3600
+    controller.disable(until: later)
+    #expect(controller.disabledUntil == later && !controller.isEnabled)
+    controller.disable()
+    #expect(controller.disabledUntil == nil)
+    controller.disable(until: later)
+    rig.time.advance(by: 3600)
+    #expect(controller.disabledUntil == nil && controller.isEnabled)
+}

@@ -24,6 +24,7 @@ import Foundation
     public func enable() {
         reenable?.cancel()
         isEnabled = true
+        disabledUntil = nil
         isIdle = false
         startIfPossible()
     }
@@ -32,6 +33,7 @@ import Foundation
     public func disable(until date: Date? = nil) {
         reenable?.cancel()
         isEnabled = false
+        disabledUntil = date
         scheduler.stop()
         reenable = date.map { time.schedule(at: .wall($0)) { [weak self] in self?.enable() } }
     }
