@@ -47,6 +47,12 @@ import Foundation
         }
     }
 
+    /// Resumes after the user was idle: pushes the next break back, or starts afresh after a whole interval.
+    func start(afterIdle period: Duration) {
+        let isShort = period < .seconds(config.shortBreakInterval * 60)
+        start(nextBreakAt: isShort ? nextBreakAt.map { $0 + period } : nil)
+    }
+
     public func stop(resting: Bool = false) {
         guard state != .stopped, state != .resting else {
             if state == .resting && !resting { (state, restingSince) = (.stopped, nil) }

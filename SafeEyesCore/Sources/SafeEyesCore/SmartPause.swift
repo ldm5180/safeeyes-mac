@@ -25,6 +25,14 @@ import Foundation
         self.timeSinceInput = timeSinceInput
     }
 
+    /// Someone who gave input within this time is still active.
+    private static let activeTime = Duration.seconds(2)
+
+    public func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision {
+        guard postponeIfActive, stage == .start, !requestedByUser, timeSinceInput() < Self.activeTime else { return .proceed }
+        return .postpone(Self.activeTime)
+    }
+
     /// Checks for input once a second.
     public func startMonitoring() {
         check()

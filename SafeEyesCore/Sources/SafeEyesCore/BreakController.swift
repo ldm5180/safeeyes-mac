@@ -10,6 +10,7 @@ import Foundation
     public let scheduler: BreakScheduler
     private let time: any TimeSource
     private var isEnabled = false
+    private var isIdle = false
     private var absences: Set<Absence> = []
     private var reenable: (any Cancellable)?
 
@@ -21,6 +22,7 @@ import Foundation
     public func enable() {
         reenable?.cancel()
         isEnabled = true
+        isIdle = false
         startIfPossible()
     }
     /// Until the given wall-clock time, or until turned on again.
@@ -43,15 +45,18 @@ import Foundation
     /// Pauses while the user is idle. Only possible while waiting; returns whether it did.
     func idleBegan() -> Bool {
         guard scheduler.state == .waiting else { return false }
+        isIdle = true
         scheduler.stop(resting: true)
         return true
     }
 
     func idleEnded(after period: Duration) {
-        scheduler.start(nextBreakAt: scheduler.nextBreakAt.map { $0 + period })
+        isIdle = false
+        if isEnabled && absences.isEmpty { scheduler.start(afterIdle: period) }
     }
 
     private func startIfPossible() {
-        if isEnabled && absences.isEmpty { scheduler.start() }
+        // While idle, Smart Pause resumes instead, once the user is back.
+        if isEnabled && !isIdle && absences.isEmpty { scheduler.start() }
     }
 }
