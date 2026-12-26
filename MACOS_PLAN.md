@@ -249,7 +249,7 @@ This applies only while the app is active, and invalid combinations raise an exc
 | Covers a full-screen app (TextEdit) | Yes | Yes |
 | Has the keyboard without a click | Yes | Yes |
 | Space and letters reach the overlay, none leak | Not tested | Yes |
-| Esc closes it | Not tested | Not tested |
+| Esc closes it | Yes (checked later, in the phase 3 app) | Not tested |
 | Typing returns to the previous app afterwards | Yes | Yes |
 | Cmd-Tab | Not tested | Switches app underneath; the overlay stays up and retakes the keyboard in 0.1 s |
 | Mission Control, Control-arrow between Spaces | Not tested | No visible effect |
@@ -306,7 +306,7 @@ Unit tests to write first, in the core:
 Then the app itself, checked by hand:
 - [ ] **Menu bar** (`NSStatusItem`): next break time, enable, disable for 30 min / 1 h / 2 h / 3 h / until restart, take a short/long/any break, settings, quit. Optional next-break time beside the icon. Lock the disable, settings and quit items from the warning until the break ends.
 - [ ] **Break screen:** black background, message, mm:ss countdown, Postpone and Skip, widgets below, action buttons top right. 1.5 s fade-in. Images capped at 80% of screen width and 30% of height, never enlarged.
-- [ ] **Shortcuts:** Esc skips, Space postpones, only when the matching button is shown and enabled.
+- [x] **Shortcuts:** Esc skips, Space postpones, only when the matching button is shown and enabled.
 - [ ] **Notification** before a break, removed when it starts. Ask permission on first run. Keep it plain: BlinkBlink found that action buttons don't appear in unsigned builds.
 - [ ] **Sounds** with volume, using the original WAV files. No end sound after skip or postpone.
 - [ ] **Smart Pause:** poll about once a second; no permission needed. See StandLock's `IdleDetector.swift`.
@@ -322,7 +322,9 @@ Then the app itself, checked by hand:
   - Strict mode covered the built-in display, hid Skip, and had the keyboard back 0.1 s after Calculator took it.
   - The countdown, the greyed-out buttons for the first 2 s and the closing at the end all worked.
   - An open menu closes when a break starts. Before that fix, whether it held on to the keyboard was not established.
-  - Still to check by hand: Esc, Space and the buttons, sounds, notifications (currently not allowed on this Mac), choosing menu items, open at login, sleep and wake, unlock, images, Smart Pause.
+  - Hands-on test by Lenny, normal mode: real Esc skipped, Space postponed (back after 10 s plus the 5 s warning), the Skip button worked, and a 20 s break ran its full length.
+  - Notifications are now allowed on this Mac.
+  - Still to check by hand: whether the notification and sounds came through, Esc in strict mode doing nothing, choosing menu items, open at login, sleep and wake, unlock, images, Smart Pause.
 - Changes to the settings file take effect the next time the app starts. The settings window in phase 4 should apply them at once.
 - `persist_state` is read but does nothing yet.
 - Opening the app again shows its menu, because the menu bar icon can be hidden when the menu bar is full.
