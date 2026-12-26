@@ -193,6 +193,10 @@ From `safeeyes/core.py`, `model.py` and the Smart Pause plugin.
 - Skip and postpone take effect at once instead of on the next one-second tick.
 - Screen lock is treated like sleep.
 - The finished short break's own `time` is subtracted from the next long break. The original subtracts the *following* short break's `time` (`BreakQueue.next` uses an index that has already advanced). The two differ only when breaks override `interval`.
+- A long break keeps its own `interval` override. The original replaces it with the default after the first use.
+- A long pause that counts as a long break doesn't reset the short breaks' own intervals.
+- The countdown and the end of a break go to the features that took part in that break. The original sends them to every enabled plugin.
+- Asking for a type of break that isn't configured does nothing. The original starts one of the other type.
 - `postpone_if_active` never applies to a requested break. The original still postpones one requested during the warning.
 - Deciding whether a break happens is separate from announcing that it started.
 - Statistics persist correctly. The original overwrites saved statistics with zeros at startup (`session.update(defaults)` in `healthstats/plugin.py`).
@@ -269,17 +273,17 @@ Port behaviour through tests, not file by file. Take the original's 24 tests one
 The original timestamps make good assertions: starting at 13:00:00 with defaults, the first break ends at 13:15:25.
 
 Then continue the same way with new tests for:
-- [ ] A day of defaults, asserting the exact break sequence
-- [ ] Idle shorter than an interval, longer than an interval, and longer than a long break
-- [ ] Postpone by the user and by a feature; skip by a feature
-- [ ] Take-a-break-now in every state, including with `postpone_if_active` on
-- [ ] Sleep while waiting, during the warning, during a break and while disabled; wake and unlock both arriving
-- [ ] A late timer doesn't lengthen a break
-- [ ] Changing the system time during a break or an interval has no effect; "disable for 1 hour" follows the wall clock
-- [ ] Per-break `interval` overrides subtract the finished break's own `time`
-- [ ] `breakStarted` fires once per break, however many times it was postponed by a feature first
-- [ ] The first feature to object wins, and later features aren't asked
-- [ ] Config with a missing, wrong-typed or unknown key
+- [x] A day of defaults, asserting the exact break sequence
+- [x] Idle shorter than an interval, longer than an interval, and longer than a long break
+- [x] Postpone by the user and by a feature; skip by a feature
+- [x] Take-a-break-now in every state, including with `postpone_if_active` on
+- [x] Sleep while waiting, during the warning, during a break and while disabled; wake and unlock both arriving
+- [x] A late timer doesn't lengthen a break
+- [x] Changing the system time during a break or an interval has no effect; "disable for 1 hour" follows the wall clock
+- [x] Per-break `interval` overrides subtract the finished break's own `time`
+- [x] `breakStarted` fires once per break, however many times it was postponed by a feature first
+- [x] The first feature to object wins, and later features aren't asked
+- [x] Config with a missing, wrong-typed or unknown key
 
 `swift test` must pass with no app running.
 
@@ -352,6 +356,7 @@ Use the original JSON schema, stored at `~/Library/Application Support/SafeEyesM
 - `unfullscreen` and the screensaver `command` are ignored: the overlay already covers full-screen apps, and Linux lock commands don't exist here.
 - `statistics_reset_cron` becomes a time of day, default midnight.
 - Break `image` paths need updating by hand.
+- Settings are read one at a time: a missing key keeps its default, and a value of the wrong type or out of range is ignored and reported without affecting the rest. A file that isn't a JSON object changes nothing.
 
 ## 7. Risks
 
