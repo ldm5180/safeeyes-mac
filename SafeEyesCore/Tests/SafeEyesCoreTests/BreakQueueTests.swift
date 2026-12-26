@@ -187,3 +187,11 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     #expect(names(&queue, 4) == ["b", "c", "a", "long"])
     #expect(queue.current.time == 75 - 10 - 20 - 15 - 10)
 }
+
+// Deliberate change: the original replaces a long break's own interval with the default after its first use.
+@Test func longBreakKeepsItsOwnInterval() throws {
+    var queue = try makeQueue(shorts: [BreakConfig("a")], longs: [BreakConfig("long", interval: 30)])
+    #expect(names(&queue, 4) == ["long", "a", "long", "a"])
+    queue.skipLongBreak()
+    #expect(names(&queue, 1) == ["long"])
+}

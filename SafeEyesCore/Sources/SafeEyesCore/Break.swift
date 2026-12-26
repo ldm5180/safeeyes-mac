@@ -7,6 +7,8 @@ public enum BreakType: Sendable { case short, long }
 public struct Break: Equatable, Sendable {
     public let type: BreakType
     public let name: String
+    /// Minutes between breaks of this kind.
+    public let interval: Int
     /// Minutes until this break. The queue lowers it for long breaks as short ones finish.
     public var time: Int
     /// Seconds.
@@ -18,6 +20,7 @@ public struct Break: Equatable, Sendable {
     public init(type: BreakType, name: String, time: Int, duration: Int, image: String? = nil, plugins: [String] = []) {
         self.type = type
         self.name = name
+        self.interval = time
         self.time = time
         self.duration = duration
         self.image = image

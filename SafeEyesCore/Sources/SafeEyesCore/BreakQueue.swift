@@ -10,7 +10,6 @@ public struct BreakQueue {
     private var nextLong = 0
     private var currentType = BreakType.short
     private var position = 0
-    private let longInterval: Int
     private let randomOrder: Bool
     private var random: any RandomNumberGenerator
 
@@ -21,7 +20,6 @@ public struct BreakQueue {
         longs = config.longBreaks.map {
             Break(.long, $0, interval: config.longBreakInterval, duration: config.longBreakDuration)
         }.filter { $0.duration > 0 }
-        longInterval = config.longBreakInterval
         randomOrder = config.randomOrder
         self.random = random
         if randomOrder {
@@ -48,7 +46,7 @@ public struct BreakQueue {
         case .short:
             if !longs.isEmpty { longs[nextLong].time -= current.time }
         case .long:
-            longs[position].time = longInterval
+            longs[position].time = longs[position].interval
         }
         if randomOrder {
             if currentType == .short, nextShort == 0 { shorts.shuffle(using: &random) }
@@ -61,7 +59,7 @@ public struct BreakQueue {
     /// Treats the next long break as taken.
     public mutating func skipLongBreak() {
         guard !shorts.isEmpty, !longs.isEmpty else { return }
-        for i in longs.indices { longs[i].time = longInterval }
+        for i in longs.indices { longs[i].time = longs[i].interval }
         if currentType == .long { advance() }
     }
 
