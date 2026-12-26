@@ -124,3 +124,12 @@ private func names(_ queue: inout BreakQueue, _ count: Int) -> [String] {
         "break 3", "break 4", "break 1", "long break 2", "break 2", "break 3", "break 4", "break 1", "long break 3",
     ])
 }
+
+@Test func skippingTheLongBreakWhenItIsNextMovesToAShortOne() throws {
+    var queue = try makeQueue(shorts: 4, longs: 3)
+    #expect(names(&queue, 9).last == "long break 2")
+    queue.skipLongBreak()
+    #expect(queue.current.name == "break 1")
+    // Long break 2 is used up, as in the original.
+    #expect(names(&queue, 4) == ["break 2", "break 3", "break 4", "long break 3"])
+}

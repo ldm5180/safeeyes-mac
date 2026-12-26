@@ -64,6 +64,7 @@ public struct BreakQueue {
     public mutating func skipLongBreak() {
         guard !shorts.isEmpty, !longs.isEmpty else { return }
         for i in longs.indices { longs[i].time = longInterval }
+        if currentType == .long { advance() }
     }
 
     private mutating func advance() {
