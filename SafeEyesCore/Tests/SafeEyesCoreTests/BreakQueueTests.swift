@@ -170,3 +170,11 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     #expect(try makeQueue(shorts: [], longs: [custom]).current
         == Break(type: .long, name: "a", time: 5, duration: 30, image: "a.png", plugins: ["healthstats"]))
 }
+
+@Test func breaksWithInvalidDurationsAreDropped() throws {
+    let queue = try makeQueue(shorts: [BreakConfig("zero", duration: 0), BreakConfig("ok"), BreakConfig("negative", duration: -1)])
+    #expect(queue.current.name == "ok")
+    var config = Config()
+    config.shortBreaks = [BreakConfig("zero", duration: 0)]
+    #expect(BreakQueue(config: config) == nil)
+}

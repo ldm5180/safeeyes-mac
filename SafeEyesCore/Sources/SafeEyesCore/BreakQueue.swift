@@ -17,10 +17,10 @@ public struct BreakQueue {
     public init?(config: Config, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
             Break(.short, $0, interval: config.shortBreakInterval, duration: config.shortBreakDuration)
-        }
+        }.filter { $0.duration > 0 }
         longs = config.longBreaks.map {
             Break(.long, $0, interval: config.longBreakInterval, duration: config.longBreakDuration)
-        }
+        }.filter { $0.duration > 0 }
         longInterval = config.longBreakInterval
         randomOrder = config.randomOrder
         self.random = random
