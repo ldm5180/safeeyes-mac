@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
 
 public struct BreakConfig: Equatable, Sendable {
     public var name: String
@@ -32,10 +33,60 @@ public struct Config: Equatable, Sendable {
     public var postponeDuration = 5
     public var postponeUnit = PostponeUnit.minutes
     public var randomOrder = true
+    public var allowPostpone = false
+    public var strictBreak = false
+    /// Seconds before Skip and Postpone work.
+    public var shortcutDisableTime = 2
+    public var persistState = false
+    public var fadeInBreakScreen = true
+    /// Milliseconds.
+    public var fadeInBreakScreenDuration = 1500
 
     public init() {}
 }
 
 extension Config {
     var postponeTime: Duration { .seconds(postponeUnit == .minutes ? postponeDuration * 60 : postponeDuration) }
+}
+
+public extension Config {
+    /// Replaces the settings found in a safeeyes.json file. Returns the keys it had to ignore.
+    /// Throws, changing nothing, if the file isn't a JSON object.
+    mutating func apply(json: Data) throws -> [String] {
+        var reader = SettingsReader(values: try JSONDecoder().decode([String: JSONValue].self, from: json))
+        reader.read("random_order", into: &randomOrder)
+        reader.read("allow_postpone", into: &allowPostpone)
+        reader.read("strict_break", into: &strictBreak)
+        reader.read("persist_state", into: &persistState)
+        reader.read("fade_in_break_screen", into: &fadeInBreakScreen)
+        reader.read("short_break_interval", into: &shortBreakInterval, from: 1)
+        reader.read("long_break_interval", into: &longBreakInterval, from: 1)
+        reader.read("short_break_duration", into: &shortBreakDuration, from: 1)
+        reader.read("long_break_duration", into: &longBreakDuration, from: 1)
+        reader.read("postpone_duration", into: &postponeDuration, from: 1)
+        reader.read("pre_break_warning_time", into: &preBreakWarningTime, from: 0)
+        reader.read("shortcut_disable_time", into: &shortcutDisableTime, from: 0)
+        reader.read("fade_in_break_screen_duration", into: &fadeInBreakScreenDuration, from: 0)
+        reader.read("postpone_unit", into: &postponeUnit) { $0.string.flatMap(PostponeUnit.init) }
+        return reader.ignored
+    }
+}
+
+/// Reads settings one at a time, so that a bad value costs only itself.
+private struct SettingsReader {
+    let values: [String: JSONValue]
+    var ignored: [String] = []
+
+    mutating func read<T>(_ key: String, into target: inout T, _ convert: (JSONValue) -> T?) {
+        guard let value = values[key] else { return }
+        if let converted = convert(value) { target = converted } else { ignored.append(key) }
+    }
+
+    mutating func read(_ key: String, into target: inout Bool) {
+        read(key, into: &target) { $0.bool }
+    }
+
+    mutating func read(_ key: String, into target: inout Int, from minimum: Int) {
+        read(key, into: &target) { $0.int(from: minimum) }
+    }
 }

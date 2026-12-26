@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Testing
+@testable import SafeEyesCore
+
+private func config(_ json: String) throws -> (Config, ignored: [String]) {
+    var config = Config()
+    let ignored = try config.apply(json: Data(json.utf8))
+    return (config, ignored.sorted())
+}
+
+@Test func everySettingIsRead() throws {
+    let (config, ignored) = try config("""
+        {"random_order": false, "allow_postpone": true, "short_break_interval": 20, "long_break_interval": 60,
+         "long_break_duration": 90, "pre_break_warning_time": 0, "short_break_duration": 25, "persist_state": true,
+         "postpone_duration": 7, "postpone_unit": "seconds", "shortcut_disable_time": 0, "strict_break": true,
+         "fade_in_break_screen": false, "fade_in_break_screen_duration": 500}
+        """)
+    var expected = Config()
+    expected.randomOrder = false
+    expected.allowPostpone = true
+    expected.shortBreakInterval = 20
+    expected.longBreakInterval = 60
+    expected.longBreakDuration = 90
+    expected.preBreakWarningTime = 0
+    expected.shortBreakDuration = 25
+    expected.persistState = true
+    expected.postponeDuration = 7
+    expected.postponeUnit = .seconds
+    expected.shortcutDisableTime = 0
+    expected.strictBreak = true
+    expected.fadeInBreakScreen = false
+    expected.fadeInBreakScreenDuration = 500
+    #expect(config == expected)
+    #expect(ignored == [])
+}
+
+@Test func missingKeysKeepTheirValuesAndUnknownOnesAreHarmless() throws {
+    let (config, ignored) = try config(#"{"short_break_interval": 20, "shortcut_skip": 9, "from_the_future": {"a": [1]}}"#)
+    var expected = Config()
+    expected.shortBreakInterval = 20
+    #expect(config == expected)
+    #expect(ignored == [])
+}
+
+@Test func badValuesAreIgnoredOneByOne() throws {
+    let (config, ignored) = try config("""
+        {"random_order": 0, "short_break_interval": "20", "long_break_interval": 0, "short_break_duration": -5,
+         "long_break_duration": 1.5, "pre_break_warning_time": 9000000000000000000, "postpone_unit": "hours",
+         "allow_postpone": null, "strict_break": true}
+        """)
+    var expected = Config()
+    expected.strictBreak = true
+    #expect(config == expected)
+    #expect(ignored == [
+        "allow_postpone", "long_break_duration", "long_break_interval", "postpone_unit",
+        "pre_break_warning_time", "random_order", "short_break_duration", "short_break_interval",
+    ])
+}
+
+@Test(arguments: ["", "not json", "[1, 2]", "{\"random_order\": false"]) func aBrokenFileChangesNothing(json: String) {
+    var config = Config()
+    #expect(throws: (any Error).self) { try config.apply(json: Data(json.utf8)) }
+    #expect(config == Config())
+}
