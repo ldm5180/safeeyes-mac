@@ -45,6 +45,7 @@ import Foundation
             queue?.skipLongBreak()
         }
         restingSince = nil
+        enabledFeatures.forEach { $0.started() }
         if let nextBreakAt, nextBreakAt > time.uptime {
             wait(until: nextBreakAt)
         } else {
@@ -71,6 +72,7 @@ import Foundation
             activeFeatures.forEach { $0.stopBreak(.completed) }
             queue?.next()
         }
+        enabledFeatures.forEach { $0.stopped() }
     }
 
     /// Ends the break early at the user's request.
@@ -173,6 +175,8 @@ import Foundation
         activeFeatures.forEach { $0.stopBreak(outcome) }
         return state == .waiting
     }
+
+    private var enabledFeatures: [any Feature] { features.filter(\.isEnabled) }
 
     /// The features that take part in the current break. A break's own `plugins` list overrides the settings.
     var activeFeatures: [any Feature] {

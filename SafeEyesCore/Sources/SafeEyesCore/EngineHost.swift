@@ -11,13 +11,16 @@ import Foundation
     private var pending: Config?
     private var timer: (any Cancellable)?
 
-    public init(config: Config, session: Session? = nil, services: SystemServices) {
+    public init(config: Config, session: Session? = nil, statistics: Statistics? = nil, services: SystemServices) {
         (self.config, self.services) = (config, services)
-        engine = BreakEngine(config: config, session: session, services: services)
+        engine = BreakEngine(config: config, session: session, statistics: statistics, services: services)
         engine.onChange = { [weak self] in self?.engineChanged() }
     }
 
     public func start() { engine.start() }
+
+    /// Call before quitting.
+    public func stop() { engine.stop() }
 
     /// Uses new settings from now on, or once the current warning, break or pause is over.
     public func apply(_ config: Config) {
@@ -36,10 +39,8 @@ import Foundation
         pending = nil
         guard new != config else { return }
         config = new
-        let old = engine
-        engine = BreakEngine(config: new, continuing: old, services: services)
+        engine = BreakEngine(config: new, continuing: engine.stop(), services: services)
         engine.onChange = { [weak self] in self?.engineChanged() }
-        engine.start(continuing: old)
         onChange()
     }
 }

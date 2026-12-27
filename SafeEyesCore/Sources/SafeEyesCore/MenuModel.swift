@@ -76,7 +76,9 @@ public struct MenuModel {
 
     /// Whether an action can be chosen now. Check before acting: the menu may have been open for a while.
     public func allows(_ action: MenuAction) -> Bool {
-        items.contains { item in
+        // A link can ask for any length of time, not only those in the menu.
+        if case .disable(.some) = action { return allows(.disable(seconds: nil)) }
+        return items.contains { item in
             item.isEnabled && (item.action == action || item.children.contains { $0.isEnabled && $0.action == action })
         }
     }

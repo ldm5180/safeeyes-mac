@@ -14,6 +14,10 @@ import Foundation
     public var breakSkipped: (DoNotDisturb.Reason) -> Void
     /// Called with what to remember, if `persist_state` is on.
     public var save: (Session) -> Void
+    /// Called with the statistics, if they are on.
+    public var saveStatistics: (Statistics) -> Void = { _ in }
+    /// Nil if macOS has no way to do this.
+    public var pauseMedia: (() -> Void)?
 
     public init(
         time: any TimeSource, screen: any BreakScreen, notifier: any Notifier,
@@ -35,25 +39,33 @@ import Foundation
     private let menuSettings: [String: JSONValue]
     private let smartPause: SmartPause?
     private let skipLimit: SkipLimit
+    private let healthStats: HealthStats
     private let save: ((Session) -> Void)?
     private var lastSaved: Session?
     private let config: Config
     private let time: any TimeSource
 
-    /// `session` is what was saved last time.
-    public convenience init(config: Config, session: Session? = nil, services: SystemServices) {
-        self.init(config: config, resuming: config.persistState ? session : nil, services: services)
+    /// `session` and `statistics` are what was saved last time.
+    public convenience init(config: Config, session: Session? = nil, statistics: Statistics? = nil, services: SystemServices) {
+        self.init(config: config, resuming: config.persistState ? session : nil, statistics: statistics, services: services)
     }
 
-    /// Takes over from an engine with other settings.
-    convenience init(config: Config, continuing old: BreakEngine, services: SystemServices) {
+    /// Takes over from an engine with other settings, and starts.
+    convenience init(config: Config, continuing old: Remains, services: SystemServices) {
+        let hasSameIntervals = config.hasSameIntervals(as: old.config)
         var session = old.session
         // With new intervals the cycle starts again.
-        if !config.hasSameIntervals(as: old.config) { session.minutesToLongBreak = .max }
-        self.init(config: config, resuming: session, services: services)
+        if !hasSameIntervals { session.minutesToLongBreak = .max }
+        self.init(config: config, resuming: session, statistics: old.statistics, services: services)
+        if old.isEnabled {
+            controller.enable(nextBreakAt: hasSameIntervals ? old.nextBreakAt : nil)
+        } else {
+            controller.disable(until: old.disabledUntil)
+        }
+        smartPause?.startMonitoring()
     }
 
-    private init(config: Config, resuming session: Session?, services: SystemServices) {
+    private init(config: Config, resuming session: Session?, statistics: Statistics?, services: SystemServices) {
         self.config = config
         time = services.time
         save = config.persistState ? services.save : nil
@@ -67,6 +79,9 @@ import Foundation
         self.smartPause = smartPause
         let skipLimit = SkipLimit(config.feature("limitconsecutiveskipping"), skipped: session?.skipped ?? 0)
         self.skipLimit = skipLimit
+        let healthStats = HealthStats(
+            config.feature("healthstats"), saved: statistics, time: services.time, save: services.saveStatistics)
+        self.healthStats = healthStats
         let observer = ChangeObserver()
 
         // The settings decide who is asked first. The screen and the menu never object, so they come last.
@@ -76,6 +91,8 @@ import Foundation
             case "audiblealert": AudibleAlert(feature, play: services.play)
             case "smartpause": smartPause
             case "limitconsecutiveskipping": skipLimit
+            case "healthstats": healthStats
+            case "mediacontrol": services.pauseMedia == nil ? nil : MediaControl(feature)
             case "donotdisturb": DoNotDisturb(feature, surroundings: services.surroundings, onSkip: services.breakSkipped)
             default: nil
             }
@@ -85,6 +102,7 @@ import Foundation
             scheduler: BreakScheduler(config: config, time: services.time, features: features, resuming: session), time: services.time)
 
         breakScreen.scheduler = controller.scheduler
+        breakScreen.pauseMedia = services.pauseMedia
         smartPause?.controller = controller
         observer.onChange = { [weak self] in
             self?.saveSession()
@@ -113,14 +131,25 @@ import Foundation
     /// Not during a warning or break, which must not be called off, nor while the user is away.
     var canBeReplaced: Bool { [.waiting, .stopped].contains(controller.scheduler.state) }
 
-    /// Stops the old engine and goes on from where it was.
-    func start(continuing old: BreakEngine) {
-        let nextBreak = config.hasSameIntervals(as: old.config) ? old.controller.scheduler.nextBreakAt : nil
-        let (isEnabled, disabledUntil) = (old.controller.isEnabled, old.controller.disabledUntil)
-        old.controller.disable()
-        old.smartPause?.stopMonitoring()
-        if isEnabled { controller.enable(nextBreakAt: nextBreak) } else { controller.disable(until: disabledUntil) }
-        smartPause?.startMonitoring()
+    /// What the next engine needs to go on from here.
+    struct Remains {
+        let config: Config
+        let session: Session
+        let nextBreakAt: Duration?
+        let isEnabled: Bool
+        let disabledUntil: Date?
+        let statistics: Statistics
+    }
+
+    /// Stops for good.
+    @discardableResult func stop() -> Remains {
+        let (session, nextBreakAt) = (session, controller.scheduler.nextBreakAt)
+        let (isEnabled, disabledUntil) = (controller.isEnabled, controller.disabledUntil)
+        controller.disable()
+        smartPause?.stopMonitoring()
+        return Remains(
+            config: config, session: session, nextBreakAt: nextBreakAt, isEnabled: isEnabled, disabledUntil: disabledUntil,
+            statistics: healthStats.statistics)
     }
 
     public func menu(opensAtLogin: Bool, formatTime: (Date) -> String) -> MenuModel {

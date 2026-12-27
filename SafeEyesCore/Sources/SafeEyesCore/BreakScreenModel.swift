@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import CoreGraphics
 
-public enum BreakScreenAction: Sendable { case skip, postpone }
+public enum BreakScreenAction: Sendable { case skip, postpone, pauseMedia }
 public enum BreakScreenKey: Sendable { case escape, space, other }
 
 /// What the break screen shows, and what the user can do on it.
@@ -14,6 +14,8 @@ public struct BreakScreenModel: Equatable, Sendable {
     private let allowsPostpone: Bool
     /// False once too many breaks were cut short.
     public var canEndEarly = true
+    /// Shows the button that pauses music and videos.
+    public var canPauseMedia = false
     /// Shown below the countdown.
     public var notes: [String] = []
     /// Seconds.
@@ -44,7 +46,11 @@ public struct BreakScreenModel: Equatable, Sendable {
     }
 
     public func allows(_ action: BreakScreenAction) -> Bool {
-        buttonsWork && (action == .skip ? showsSkip : showsPostpone)
+        switch action {
+        case .skip: buttonsWork && showsSkip
+        case .postpone: buttonsWork && showsPostpone
+        case .pauseMedia: canPauseMedia
+        }
     }
 
     public func action(for key: BreakScreenKey) -> BreakScreenAction? {

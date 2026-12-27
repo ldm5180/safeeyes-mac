@@ -13,6 +13,7 @@
     public let id = "breakscreen"
     public let allowsBreakOverride = false
     public weak var scheduler: BreakScheduler?
+    var pauseMedia: (() -> Void)?
     private let config: Config
     private let screen: any BreakScreen
     private var model: BreakScreenModel?
@@ -50,6 +51,10 @@
         switch action {
         case .skip: scheduler?.skip()
         case .postpone: scheduler?.postpone()
+        case .pauseMedia:
+            pauseMedia?()
+            self.model?.canPauseMedia = false
+            if let model = self.model { screen.update(model) }
         }
     }
 }

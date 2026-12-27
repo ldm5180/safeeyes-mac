@@ -14,19 +14,24 @@ import Testing
     var engine: BreakEngine { host.engine }
 
     var saved: [Session] = []
+    var statistics: [Statistics] = []
+    var mediaPauses = 0
 
-    init(resuming session: Session? = nil, _ edit: (inout Config) -> Void = { _ in }) throws {
+    init(resuming session: Session? = nil, statistics: Statistics? = nil, canPauseMedia: Bool = true, _ edit: (inout Config) -> Void = { _ in }) throws {
         var config = Config()
         let url = try #require(Bundle.module.url(forResource: "Fixtures/safeeyes-3.7.1", withExtension: "json"))
         _ = try config.apply(json: Data(contentsOf: url))
         edit(&config)
-        host = EngineHost(config: config, session: session, services: SystemServices(
+        var services = SystemServices(
             time: time, screen: self, notifier: self,
             play: { [unowned self] sound, volume in log.append("\(time.clock) \(sound) \(volume)") },
             timeSinceInput: { [unowned self] in lastInput.map { time.uptime - $0 } ?? .zero },
             surroundings: { [unowned self] in surroundings },
             breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") },
-            save: { [unowned self] in saved.append($0) }))
+            save: { [unowned self] in saved.append($0) })
+        services.saveStatistics = { [unowned self] in self.statistics.append($0) }
+        if canPauseMedia { services.pauseMedia = { [unowned self] in mediaPauses += 1 } }
+        host = EngineHost(config: config, session: session, statistics: statistics, services: services)
         host.onChange = { [unowned self] in changes += 1 }
         host.start()
     }
@@ -36,7 +41,7 @@ import Testing
         screen = model
         log.append("\(time.clock) show")
     }
-    func update(_ model: BreakScreenModel) {}
+    func update(_ model: BreakScreenModel) { screen = model }
     func close() { log.append("\(time.clock) close") }
     func show(_ text: String) { log.append("\(time.clock) \(text)") }
     func remove() {}
@@ -225,4 +230,75 @@ import Testing
     #expect(rig.saved.count == 1)
     rig.time.advance(by: 16 * 60)
     #expect(rig.saved.count == 2)
+}
+
+@MainActor func turnOn(_ id: String) -> (inout Config) -> Void {
+    { config in for i in config.features.indices where config.features[i].id == id { config.features[i].enabled = true } }
+}
+
+@MainActor @Test func statisticsCountRealBreaksAndTimeAtTheScreen() throws {
+    let rig = try EngineRig(turnOn("healthstats"))
+    rig.time.advance(by: 32 * 60)
+    skipBreak(rig)
+    // Away for an hour, counted from the last input.
+    rig.lastInput = rig.time.uptime
+    rig.time.advance(by: 3600)
+    rig.lastInput = nil
+    rig.time.advance(by: 1)
+    rig.engine.perform(.takeBreak(.short))
+    #expect(rig.screen?.notes.first == "Today: 3 breaks, 1 skipped, 0:31 screen time")
+}
+
+@MainActor @Test func statisticsSurviveSettingsChangesAndQuitting() throws {
+    let rig = try EngineRig(turnOn("healthstats"))
+    rig.time.advance(by: 20 * 60)
+    var config = rig.host.config
+    config.strictBreak = true
+    rig.host.apply(config)
+    rig.time.advance(by: 5 * 60)
+    rig.host.stop()
+    let saved = try #require(rig.statistics.last)
+    #expect(saved.breaks == 1 && saved.screenTime == 25 * 60 - 15)
+    let next = try EngineRig(statistics: saved, turnOn("healthstats"))
+    next.engine.perform(.takeBreak(.short))
+    #expect(next.screen?.notes.first == "Today: 1 break, 0 skipped, 0:24 screen time")
+}
+
+@MainActor @Test func statisticsAreOffUnlessTurnedOn() throws {
+    let rig = try EngineRig()
+    rig.time.advance(by: 16 * 60)
+    rig.host.stop()
+    #expect(rig.statistics == [] && rig.screen?.notes == [])
+}
+
+@MainActor @Test func mediaCanBePausedOnceFromTheBreakScreen() throws {
+    let rig = try EngineRig()
+    rig.engine.perform(.takeBreak(.short))
+    // At once, unlike Skip and Postpone.
+    #expect(rig.screen?.canPauseMedia == true)
+    rig.engine.breakScreen.perform(.pauseMedia)
+    rig.engine.breakScreen.perform(.pauseMedia)
+    #expect(rig.mediaPauses == 1)
+    #expect(rig.screen?.canPauseMedia == false)
+    #expect(rig.engine.controller.scheduler.state == .onBreak)
+}
+
+@MainActor @Test func theMediaButtonNeedsTheFeatureAndMacOS() throws {
+    for rig in [try EngineRig(turnOff("mediacontrol")), try EngineRig(canPauseMedia: false)] {
+        rig.engine.perform(.takeBreak(.short))
+        #expect(rig.screen?.canPauseMedia == false)
+        rig.engine.breakScreen.perform(.pauseMedia)
+        #expect(rig.mediaPauses == 0)
+    }
+}
+
+@MainActor @Test func breaksCanBeTurnedOffForAnyTimeButOnlyWhenTheMenuAllowsIt() throws {
+    let rig = try EngineRig()
+    rig.engine.perform(.disable(seconds: 600))
+    #expect(rig.menu().items[0].title == "Disabled until 10")
+    let locked = try EngineRig { config in
+        for i in config.features.indices where config.features[i].id == "trayicon" { config.features[i].settings["allow_disabling"] = .bool(false) }
+    }
+    #expect(!locked.engine.perform(.disable(seconds: 600)))
+    #expect(locked.engine.controller.isEnabled)
 }
