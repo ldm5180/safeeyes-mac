@@ -26,6 +26,7 @@ struct BreakView: View {
                 }
                 Text(state.model.message).font(.system(size: 32)).multilineTextAlignment(.center)
                 Text(state.model.countdown).font(.system(size: 64, weight: .light).monospacedDigit())
+                ForEach(state.model.notes, id: \.self) { Text($0).font(.system(size: 18)).foregroundStyle(.gray) }
                 HStack(spacing: 16) {
                     if state.model.showsPostpone { button("Postpone", key: "Space", .postpone) }
                     if state.model.showsSkip { button("Skip", key: "Esc", .skip) }

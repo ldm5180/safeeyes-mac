@@ -14,6 +14,8 @@ This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safe
 - **Covers every display**, including full-screen apps and displays connected during a break.
 - **Skip or postpone** with a button, or with Esc and Space. Postpone is off by default.
 - **Strict mode** removes Skip.
+- **Skip limit:** after two breaks in a row were skipped or postponed, the next one has neither button.
+- **Do Not Disturb** skips breaks while the app in front is full screen, or while the camera or microphone is in use.
 - **Smart Pause** stops the clock while you're away from the keyboard. A long enough absence counts as your long break.
 - **Pauses during sleep and while the screen is locked.**
 - **A notification and a sound** shortly before each break, and a sound when it ends.
@@ -79,6 +81,7 @@ You only need to include what you want to change. This gives you 20 seconds ever
 | `shortcut_disable_time` | 2 | Seconds before Skip and Postpone start working |
 | `random_order` | `true` | Shuffle the breaks |
 | `fade_in_break_screen`, `fade_in_break_screen_duration` | `true`, 1500 | Fade in, and for how many milliseconds |
+| `persist_state` | `false` | Remember your place in the cycle, and how many breaks you skipped, after a restart |
 | `short_breaks`, `long_breaks` | [built-in lists](App/Resources/safeeyes.json) | The breaks to show. Your list replaces the built-in one. |
 
 Each break needs a `name`, which is its message. It can also have its own `duration`, `interval` and `image` (the path to a picture):
@@ -92,18 +95,30 @@ Each break needs a `name`, which is its message. It can also have its own `durat
 }
 ```
 
-Sounds, notifications, Smart Pause and the menu are set up under `plugins`, as in the original. For example, this halves the volume and pauses after 30 seconds without input instead of 5:
+The other features are set up under `plugins`, as in the original. For example, this halves the volume, pauses after 30 seconds without input instead of 5, and allows three skips in a row:
 
 ```json
 {
     "plugins": [
         { "id": "audiblealert", "settings": { "volume": 50 } },
-        { "id": "smartpause", "settings": { "idle_time": 30 } }
+        { "id": "smartpause", "settings": { "idle_time": 30 } },
+        { "id": "limitconsecutiveskipping", "settings": { "number_of_allowed_skips_in_a_row": 3 } }
     ]
 }
 ```
 
-Add `"enabled": false` to turn off `audiblealert`, `notification` or `smartpause`.
+Add `"enabled": false` to turn off `audiblealert`, `notification`, `smartpause`, `limitconsecutiveskipping` or `donotdisturb`.
+
+Do Not Disturb (`donotdisturb`) has these settings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `while_in_call` | `true` | Skip breaks while any app uses the camera or microphone. Turn it off if you have an app that always listens. |
+| `while_on_battery` | `false` | Skip breaks on battery power |
+| `skip_break_windows` | none | Apps that are never interrupted while in front |
+| `take_break_windows` | none | Apps that are interrupted even in full screen |
+
+List apps by bundle ID, separated by spaces, such as `"com.apple.iWork.Keynote com.apple.QuickTimePlayerX"`.
 
 The format is the same as on Linux, so you can copy your `safeeyes.json` across. You'll need to correct any image paths, and settings for missing features do nothing. The shortcuts are always Esc and Space. If a value isn't valid, the app tells you and uses the default.
 
@@ -112,12 +127,9 @@ The format is the same as on Linux, so you can copy your `safeeyes.json` across.
 These parts of Safe Eyes haven't been ported:
 
 - A settings window
-- Do Not Disturb, so **breaks also appear during full-screen videos, calls and presentations**
-- Limiting how many breaks you can skip in a row
 - Locking the screen after a break
 - Pausing media
 - Break statistics
-- Remembering where you were in the cycle after a restart (`persist_state`)
 - Command-line control
 
 Translations and third-party plugins aren't planned.
@@ -149,7 +161,7 @@ The tests control the clock themselves, so a whole day of breaks runs in well un
 ## Credits and license
 
 - **[Safe Eyes](https://github.com/slgobinath/safeeyes)** by Gobinath and contributors: the design, the scheduling rules, many of the tests, the sounds and the default breaks. Ported from version 3.7.1.
-- **[Repose](https://github.com/fikrikarim/repose)** by Fikri Karim: the approach to covering the screen.
+- **[Repose](https://github.com/fikrikarim/repose)** by Fikri Karim: the approach to covering the screen, and detecting the camera.
 - **[StandLock](https://github.com/yagizdo/standlock)** by Yilmaz Yagiz Dokumaci: idle detection.
 
 Safe Eyes for macOS is free software under the [GNU General Public License](LICENSE), version 3 or later, like the original. The code from Repose and StandLock is under the MIT License. See [THIRD_PARTY.md](THIRD_PARTY.md) for the full notices.

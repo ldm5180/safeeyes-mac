@@ -17,12 +17,15 @@ let log = Logger(subsystem: "local.safeeyesmac", category: "app")
 
     init() {
         let (config, problems) = settings.load()
-        engine = BreakEngine(config: config, services: SystemServices(
+        let session = settings.session
+        if !config.persistState { session.delete() }
+        engine = BreakEngine(config: config, session: session.load(), services: SystemServices(
             time: clock.alarms, screen: screen, notifier: UserNotifier(),
             play: { [sounds] in sounds.play($0, volume: $1) },
             timeSinceInput: { IdleMonitor.read().timeSinceInput },
             surroundings: { SurroundingsMonitor.read() },
-            breakSkipped: { log.notice("Break skipped: \(String(describing: $0), privacy: .public)") }))
+            breakSkipped: { log.notice("Break skipped: \(String(describing: $0), privacy: .public)") },
+            save: { session.save($0) }))
         power = PowerMonitor(controller: engine.controller, clock: clock.alarms)
 
         screen.onKey = { [engine] key in

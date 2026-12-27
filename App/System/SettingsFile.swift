@@ -16,6 +16,8 @@ import SafeEyesCore
         }
     }
 
+    var session: SessionFile { SessionFile(url: url.deletingLastPathComponent().appending(path: "session.json")) }
+
     private var defaults: Data {
         Bundle.main.url(forResource: "safeeyes", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data()
     }
