@@ -12,7 +12,7 @@ private let someBreak = Break(type: .short, name: "Blink", time: 15, duration: 1
     var now = Surroundings()
     now.frontApp = 7
     now.frontBundleID = "com.example.Player"
-    now.displays = [.init(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080))]
+    now.displays = [CGRect(x: 0, y: 0, width: 1920, height: 1080)]
     edit(&now)
     var reason: DoNotDisturb.Reason?
     let feature = DoNotDisturb(FeatureConfig("donotdisturb", settings: settings), surroundings: { now }, onSkip: { reason = $0 })
@@ -22,7 +22,7 @@ private let someBreak = Break(type: .short, name: "Blink", time: 15, duration: 1
 }
 
 private func fillScreen(_ now: inout Surroundings) {
-    now.windows = [.init(app: 7, layer: 0, frame: now.displays[0].frame)]
+    now.windows = [.init(app: 7, layer: 0, frame: now.displays[0])]
 }
 
 @MainActor @Test func breaksGoAheadWhenNothingIsGoingOn() {

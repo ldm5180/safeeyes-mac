@@ -15,8 +15,7 @@ import SafeEyesCore
         now.frontBundleID = app?.bundleIdentifier
         now.windows = windows()
         now.displays = NSScreen.screens.compactMap { screen in
-            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
-            return .init(frame: CGDisplayBounds(id), notch: screen.safeAreaInsets.top)
+            (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID).map(CGDisplayBounds)
         }
         now.isInCall = isCameraInUse() || isMicrophoneInUse()
         now.isOnBattery = isOnBattery()

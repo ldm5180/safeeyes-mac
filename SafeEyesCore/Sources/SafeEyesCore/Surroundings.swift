@@ -11,25 +11,17 @@ public struct Surroundings: Sendable {
         public init(app: Int32, layer: Int, frame: CGRect) { (self.app, self.layer, self.frame) = (app, layer, frame) }
     }
 
-    public struct Display: Sendable {
-        public var frame: CGRect
-        /// Height of the strip beside the notch. Zero without a notch.
-        public var notch: Double
-
-        public init(frame: CGRect, notch: Double = 0) { (self.frame, self.notch) = (frame, notch) }
-    }
-
     /// Process ID and bundle ID of the app in front.
     public var frontApp: Int32?
     public var frontBundleID: String?
     public var windows: [Window] = []
-    public var displays: [Display] = []
+    public var displays: [CGRect] = []
     public var isInCall = false
     public var isOnBattery = false
 
     public init() {}
 
-    /// Whether the app in front fills a display.
+    /// Whether the app in front is in full screen, alone or in Split View.
     public var isFullScreen: Bool {
         guard let frontApp else { return false }
         return windows.contains { window in
@@ -37,18 +29,19 @@ public struct Surroundings: Sendable {
         }
     }
 
-    private func fills(_ window: CGRect, _ display: Display) -> Bool {
-        if window.contains(display.frame) { return true }
-        // Beside a notch, a full-screen window stops just below it, and so does a maximized one.
-        // Only the maximized one has a menu bar above it.
-        let belowNotch = display.frame.divided(atDistance: display.notch + 4, from: .minYEdge).remainder
-        return display.notch > 0 && window.contains(belowNotch) && !hasMenuBar(display)
+    private func fills(_ window: CGRect, _ display: CGRect) -> Bool {
+        // Some games and players just cover everything, without the full screen of macOS.
+        if window.contains(display) { return true }
+        // In full screen a window can stop below the menu bar, for example because of a notch. So does a maximized one,
+        // but that has the desktop behind it.
+        let isAsTall = window.minY <= display.minY + 40 && window.maxY >= display.maxY
+        return isAsTall && window.intersects(display) && !hasDesktop(display)
     }
 
-    private func hasMenuBar(_ display: Display) -> Bool {
-        windows.contains { $0.layer == Self.menuBarLayer && $0.frame.intersects(display.frame) }
+    private func hasDesktop(_ display: CGRect) -> Bool {
+        windows.contains { Self.desktopLayers.contains($0.layer) && $0.frame.contains(display) }
     }
 
-    /// `kCGMainMenuWindowLevel`.
-    private static let menuBarLayer = 24
+    /// The icons (`kCGDesktopIconWindowLevel`) and the wallpaper, as measured on macOS 27.3.
+    private static let desktopLayers: Set = [-2_147_483_603, -2_147_483_625]
 }
