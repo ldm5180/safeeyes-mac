@@ -18,6 +18,8 @@ public enum BreakOutcome: Sendable { case completed, skipped, postponed }
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision
     /// Every feature agreed to the warning.
     func warningStarted(_ b: Break)
+    /// Changes what the break screen shows, just before it appears.
+    func prepare(_ screen: inout BreakScreenModel)
     /// Every feature agreed to the break.
     func breakStarted(_ b: Break)
     func countdown(remaining: Int, elapsed: Int)
@@ -30,6 +32,7 @@ public extension Feature {
     func nextBreakUpdated(_ b: Break, at date: Date) {}
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision { .proceed }
     func warningStarted(_ b: Break) {}
+    func prepare(_ screen: inout BreakScreenModel) {}
     func breakStarted(_ b: Break) {}
     func countdown(remaining: Int, elapsed: Int) {}
     func stopBreak(_ outcome: BreakOutcome) {}

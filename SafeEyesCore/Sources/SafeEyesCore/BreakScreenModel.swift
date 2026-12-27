@@ -11,7 +11,11 @@ public struct BreakScreenModel: Equatable, Sendable {
     public let message: String
     public let image: String?
     public let isStrict: Bool
-    public let showsPostpone: Bool
+    private let allowsPostpone: Bool
+    /// False once too many breaks were cut short.
+    public var canEndEarly = true
+    /// Shown below the countdown.
+    public var notes: [String] = []
     /// Seconds.
     public let fadeIn: Double
     private let disableTime: Int
@@ -22,7 +26,7 @@ public struct BreakScreenModel: Equatable, Sendable {
         message = b.name
         image = b.image
         isStrict = config.strictBreak
-        showsPostpone = config.allowPostpone
+        allowsPostpone = config.allowPostpone
         fadeIn = config.fadeInBreakScreen ? Double(config.fadeInBreakScreenDuration) / 1000 : 0
         disableTime = config.shortcutDisableTime
         remaining = b.duration
@@ -32,7 +36,8 @@ public struct BreakScreenModel: Equatable, Sendable {
         (self.remaining, self.elapsed) = (remaining, elapsed)
     }
 
-    public var showsSkip: Bool { !isStrict }
+    public var showsSkip: Bool { canEndEarly && !isStrict }
+    public var showsPostpone: Bool { canEndEarly && allowsPostpone }
     public var buttonsWork: Bool { elapsed >= disableTime }
     public var countdown: String {
         [remaining / 60, remaining % 60].map { ($0 < 10 ? "0" : "") + String($0) }.joined(separator: ":")
