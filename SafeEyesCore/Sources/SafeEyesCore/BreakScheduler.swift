@@ -172,7 +172,7 @@ import Foundation
     }
 
     /// The features that take part in the current break. A break's own `plugins` list overrides the settings.
-    private var activeFeatures: [any Feature] {
+    var activeFeatures: [any Feature] {
         let chosen = queue?.current.plugins ?? []
         return features.filter {
             $0.allowsBreakOverride && !chosen.isEmpty ? chosen.contains($0.id) : $0.isEnabled

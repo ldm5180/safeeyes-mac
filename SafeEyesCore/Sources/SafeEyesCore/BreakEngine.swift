@@ -51,6 +51,7 @@ import Foundation
             case "notification": BreakNotification(feature, warningTime: config.preBreakWarningTime, notifier: services.notifier)
             case "audiblealert": AudibleAlert(feature, play: services.play)
             case "smartpause": smartPause
+            case "limitconsecutiveskipping": SkipLimit(feature)
             case "donotdisturb": DoNotDisturb(feature, surroundings: services.surroundings, onSkip: services.breakSkipped)
             default: nil
             }

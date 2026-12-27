@@ -27,7 +27,11 @@ import Testing
         engine.start()
     }
 
-    func show(_ model: BreakScreenModel) { log.append("\(time.clock) show") }
+    var screen: BreakScreenModel?
+    func show(_ model: BreakScreenModel) {
+        screen = model
+        log.append("\(time.clock) show")
+    }
     func update(_ model: BreakScreenModel) {}
     func close() { log.append("\(time.clock) close") }
     func show(_ text: String) { log.append("\(time.clock) \(text)") }
@@ -146,4 +150,35 @@ import Testing
     rig.time.advance(by: 60)
     #expect(rig.log.last == "13:15:10 skipped: call")
     #expect(!rig.log.contains("13:15:10 show"))
+}
+
+/// Takes a break and tries to skip it.
+@MainActor private func skipBreak(_ rig: EngineRig) {
+    rig.engine.perform(.takeBreak(.short))
+    rig.time.advance(by: 3)
+    rig.engine.breakScreen.press(.escape)
+}
+
+@MainActor @Test func theThirdBreakInARowCannotBeSkipped() throws {
+    let rig = try EngineRig(turnOff("smartpause"))
+    skipBreak(rig)
+    skipBreak(rig)
+    #expect(rig.engine.controller.scheduler.state == .waiting)
+    skipBreak(rig)
+    #expect(rig.engine.controller.scheduler.state == .onBreak)
+    #expect(rig.screen?.showsSkip == false)
+    #expect(rig.screen?.notes.count == 1)
+    rig.time.advance(by: 15)
+    skipBreak(rig)
+    #expect(rig.engine.controller.scheduler.state == .waiting)
+}
+
+@MainActor @Test func theSkipLimitCanBeOffInTheSettingsOrForABreak() throws {
+    let off = try EngineRig { turnOff("limitconsecutiveskipping")(&$0) }
+    let elsewhere = try EngineRig { $0.shortBreaks = [BreakConfig("Blink", plugins: ["notification"])] }
+    for rig in [off, elsewhere] {
+        for _ in 1...4 { skipBreak(rig) }
+        #expect(rig.engine.controller.scheduler.state == .waiting)
+        #expect(rig.screen?.showsSkip == true)
+    }
 }

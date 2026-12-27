@@ -23,7 +23,8 @@
     }
 
     public func breakStarted(_ b: Break) {
-        let model = BreakScreenModel(b, config: config)
+        var model = BreakScreenModel(b, config: config)
+        scheduler?.activeFeatures.forEach { $0.prepare(&model) }
         self.model = model
         screen.show(model)
     }
