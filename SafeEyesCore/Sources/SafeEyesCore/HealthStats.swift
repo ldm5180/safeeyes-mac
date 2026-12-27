@@ -35,7 +35,7 @@ public struct Statistics: Codable, Equatable, Sendable {
     ) {
         isEnabled = config.enabled
         statistics = saved ?? Statistics()
-        resetTime = Self.resetTime(config.settings["statistics_reset_cron"]?.string)
+        resetTime = Self.dayStart(config.settings["statistics_reset_cron"]?.string)
         (self.time, self.calendar, self.save) = (time, calendar, save)
         startNewDayIfDue()
         // The time may have been changed in the settings.
@@ -101,13 +101,15 @@ public struct Statistics: Codable, Equatable, Sendable {
     private var nextReset: Date? { calendar.nextDate(after: time.now, matching: resetTime, matchingPolicy: .nextTime) }
 
     /// The original takes any cron expression. This takes daily ones, such as "30 4 * * *", and midnight for the rest.
-    private static func resetTime(_ cron: String?) -> DateComponents {
+    public nonisolated static func dayStart(_ cron: String?) -> DateComponents {
         let fields = (cron ?? "").split(separator: " ")
         guard fields.count == 5, fields[2...].allSatisfy({ $0 == "*" }), let minute = Int(fields[0]), let hour = Int(fields[1]),
               (0..<60).contains(minute), (0..<24).contains(hour)
         else { return DateComponents(hour: 0, minute: 0) }
         return DateComponents(hour: hour, minute: minute)
     }
+
+    public nonisolated static func cron(hour: Int, minute: Int) -> String { "\(minute) \(hour) * * *" }
 
     // MARK: - Text
 

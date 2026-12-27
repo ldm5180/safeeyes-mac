@@ -122,3 +122,8 @@ import Testing
     rig.time.changeClock(by: 3600)
     #expect(rig.notes == ["Today: 0 breaks, 0 skipped, 0:10 screen time"])
 }
+
+@Test(arguments: [(0, 0), (4, 30), (23, 59)]) func theStartOfTheDayCanBeWrittenAndRead(hour: Int, minute: Int) {
+    let time = HealthStats.dayStart(HealthStats.cron(hour: hour, minute: minute))
+    #expect(time.hour == hour && time.minute == minute)
+}

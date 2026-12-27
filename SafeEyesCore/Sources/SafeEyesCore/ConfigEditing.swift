@@ -12,6 +12,11 @@ public extension Config {
         longBreakInterval = minutes * count
     }
 
+    /// A whole number of short intervals, at least two.
+    mutating func changeLongBreakInterval(to minutes: Int) {
+        longBreakInterval = shortBreakInterval * max(2, (minutes + shortBreakInterval / 2) / shortBreakInterval)
+    }
+
     /// The feature's settings. Off if the file doesn't mention it.
     subscript(feature id: String) -> FeatureConfig {
         get { features.first { $0.id == id } ?? FeatureConfig(id, enabled: false) }

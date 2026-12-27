@@ -21,3 +21,11 @@ func theLongIntervalStaysAMultipleOfTheShortOne(short: Int, long: Int, newShort:
     config[feature: "missing"].enabled = true
     #expect(config.features.last == FeatureConfig("missing"))
 }
+
+@Test(arguments: [(100, 100), (109, 100), (110, 120), (119, 120), (20, 40), (0, 40)])
+func theLongIntervalIsRoundedToAMultiple(asked: Int, set: Int) {
+    var config = Config()
+    config.shortBreakInterval = 20
+    config.changeLongBreakInterval(to: asked)
+    #expect(config.longBreakInterval == set)
+}
