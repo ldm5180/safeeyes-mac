@@ -228,11 +228,11 @@ private func makeQueue(shorts: [BreakConfig], longs: [BreakConfig] = []) throws 
     config.shortBreaks = (1...4).map { BreakConfig("break \($0)") }
     config.longBreaks = [BreakConfig("long break 1")]
     config.randomOrder = false
-    var queue = try #require(BreakQueue(config: config, startingAt: "break 3"))
+    var queue = try #require(BreakQueue(config: config, resuming: Session(nextBreak: "break 3")))
     #expect(queue.current.name == "break 3")
     #expect(names(&queue, 2) == ["break 4", "long break 1"])
-    #expect(BreakQueue(config: config, startingAt: "long break 1")?.current.name == "long break 1")
-    #expect(BreakQueue(config: config, startingAt: "removed")?.current.name == "break 1")
+    #expect(BreakQueue(config: config, resuming: Session(nextBreak: "long break 1"))?.current.name == "long break 1")
+    #expect(BreakQueue(config: config, resuming: Session(nextBreak: "removed"))?.current.name == "break 1")
 }
 
 @Test func noBreakIsLongerThanAnHour() throws {

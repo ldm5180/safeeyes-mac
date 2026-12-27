@@ -16,7 +16,7 @@ public struct BreakQueue {
     private let randomOrder: Bool
     private var random: any RandomNumberGenerator
 
-    public init?(config: Config, startingAt name: String? = nil, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
+    public init?(config: Config, resuming session: Session? = nil, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         shorts = config.shortBreaks.map {
             Break(.short, $0, interval: config.shortBreakInterval, duration: config.shortBreakDuration)
         }.filter { $0.duration > 0 }
@@ -31,13 +31,21 @@ public struct BreakQueue {
         }
         if shorts.isEmpty && longs.isEmpty { return nil }
         advance()
-        resume(at: name)
+        resume(session)
     }
 
-    /// Moves on to the named break, or stays put if there is no such break.
-    private mutating func resume(at name: String?) {
-        guard let name, (shorts + longs).contains(where: { $0.name == name }) else { return }
+    /// What it takes to come back to this place later.
+    public var session: Session {
+        Session(nextBreak: current.name, minutesToLongBreak: currentType == .short && !longs.isEmpty ? longs[nextLong].time : nil)
+    }
+
+    /// Moves on to the saved break, or stays put if there is no such break.
+    private mutating func resume(_ session: Session?) {
+        guard let name = session?.nextBreak, (shorts + longs).contains(where: { $0.name == name }) else { return }
         while current.name != name { next() }
+        guard currentType == .short, !longs.isEmpty, let minutes = session?.minutesToLongBreak else { return }
+        // The settings may have changed since.
+        if minutes > current.time && minutes <= longs[nextLong].interval { longs[nextLong].time = minutes }
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {
