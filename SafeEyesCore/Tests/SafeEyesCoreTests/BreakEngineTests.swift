@@ -240,13 +240,14 @@ import Testing
     let rig = try EngineRig(turnOn("healthstats"))
     rig.time.advance(by: 32 * 60)
     skipBreak(rig)
+    rig.time.advance(by: 600)
     // Away for an hour, counted from the last input.
     rig.lastInput = rig.time.uptime
     rig.time.advance(by: 3600)
     rig.lastInput = nil
     rig.time.advance(by: 1)
     rig.engine.perform(.takeBreak(.short))
-    #expect(rig.screen?.notes.first == "Today: 3 breaks, 1 skipped, 0:31 screen time")
+    #expect(rig.screen?.notes.first == "Today: 3 breaks, 1 skipped, 0:41 screen time")
 }
 
 @MainActor @Test func statisticsSurviveSettingsChangesAndQuitting() throws {

@@ -127,3 +127,9 @@ import Testing
     let time = HealthStats.dayStart(HealthStats.cron(hour: hour, minute: minute))
     #expect(time.hour == hour && time.minute == minute)
 }
+
+@MainActor @Test func unusedDaysAreNotPartOfTheAverage() {
+    var empty = Statistics()
+    empty.nextReset = StatsRig().time.now - 3600
+    #expect(StatsRig(saved: empty).stats.statistics.days == 0)
+}
