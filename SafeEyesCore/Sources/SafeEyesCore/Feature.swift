@@ -13,6 +13,10 @@ public enum BreakOutcome: Sendable { case completed, skipped, postponed }
     var isEnabled: Bool { get }
     /// Whether a break's own `plugins` list can turn this feature on or off for that break.
     var allowsBreakOverride: Bool { get }
+    /// Breaks are running again, after a start, or after the user was away.
+    func started()
+    /// Turned off, or paused while the user is away.
+    func stopped()
     func nextBreakUpdated(_ b: Break, at date: Date)
     /// Decides only; must have no side effects. Postpone is valid only at `.start`.
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision
@@ -29,6 +33,8 @@ public enum BreakOutcome: Sendable { case completed, skipped, postponed }
 public extension Feature {
     var isEnabled: Bool { true }
     var allowsBreakOverride: Bool { true }
+    func started() {}
+    func stopped() {}
     func nextBreakUpdated(_ b: Break, at date: Date) {}
     func decide(_ b: Break, at stage: BreakStage, requestedByUser: Bool) -> BreakDecision { .proceed }
     func warningStarted(_ b: Break) {}
