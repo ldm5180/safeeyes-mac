@@ -12,7 +12,8 @@ break screen, sounds and notifications are ported from its plugins and `ui/break
 ## Repose
 
 The overlay panels in `App/Overlay` and `Experiments/OverlayExperiment` follow
-[Repose](https://github.com/fikrikarim/repose) (commit 32dadd5).
+[Repose](https://github.com/fikrikarim/repose) (commit 32dadd5), as does the camera check in
+`App/System/SurroundingsMonitor.swift`.
 
 MIT License
 

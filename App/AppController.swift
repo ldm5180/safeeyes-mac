@@ -20,7 +20,9 @@ let log = Logger(subsystem: "local.safeeyesmac", category: "app")
         engine = BreakEngine(config: config, services: SystemServices(
             time: clock.alarms, screen: screen, notifier: UserNotifier(),
             play: { [sounds] in sounds.play($0, volume: $1) },
-            timeSinceInput: { IdleMonitor.read().timeSinceInput }))
+            timeSinceInput: { IdleMonitor.read().timeSinceInput },
+            surroundings: { SurroundingsMonitor.read() },
+            breakSkipped: { log.notice("Break skipped: \(String(describing: $0), privacy: .public)") }))
         power = PowerMonitor(controller: engine.controller, clock: clock.alarms)
 
         screen.onKey = { [engine] key in
