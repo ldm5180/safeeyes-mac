@@ -37,13 +37,26 @@ import Foundation
     private let skipLimit: SkipLimit
     private let save: ((Session) -> Void)?
     private var lastSaved: Session?
+    private let config: Config
     private let time: any TimeSource
 
     /// `session` is what was saved last time.
-    public init(config: Config, session: Session? = nil, services: SystemServices) {
+    public convenience init(config: Config, session: Session? = nil, services: SystemServices) {
+        self.init(config: config, resuming: config.persistState ? session : nil, services: services)
+    }
+
+    /// Takes over from an engine with other settings.
+    convenience init(config: Config, continuing old: BreakEngine, services: SystemServices) {
+        var session = old.session
+        // With new intervals the cycle starts again.
+        if !config.hasSameIntervals(as: old.config) { session.minutesToLongBreak = .max }
+        self.init(config: config, resuming: session, services: services)
+    }
+
+    private init(config: Config, resuming session: Session?, services: SystemServices) {
+        self.config = config
         time = services.time
         save = config.persistState ? services.save : nil
-        let session = config.persistState ? session : nil
         menuSettings = config.feature("trayicon").settings
         breakScreen = BreakScreenFeature(config: config, screen: services.screen)
         let idle = config.feature("smartpause")
@@ -79,17 +92,34 @@ import Foundation
         }
     }
 
-    private func saveSession() {
-        guard let save else { return }
+    private var session: Session {
         var session = controller.scheduler.session
         session.skipped = skipLimit.skipped
-        guard session != lastSaved else { return }
+        return session
+    }
+
+    private func saveSession() {
+        let session = session
+        guard let save, session != lastSaved else { return }
         lastSaved = session
         save(session)
     }
 
     public func start() {
         controller.enable()
+        smartPause?.startMonitoring()
+    }
+
+    /// Not during a warning or break, which must not be called off, nor while the user is away.
+    var canBeReplaced: Bool { [.waiting, .stopped].contains(controller.scheduler.state) }
+
+    /// Stops the old engine and goes on from where it was.
+    func start(continuing old: BreakEngine) {
+        let nextBreak = config.hasSameIntervals(as: old.config) ? old.controller.scheduler.nextBreakAt : nil
+        let (isEnabled, disabledUntil) = (old.controller.isEnabled, old.controller.disabledUntil)
+        old.controller.disable()
+        old.smartPause?.stopMonitoring()
+        if isEnabled { controller.enable(nextBreakAt: nextBreak) } else { controller.disable(until: disabledUntil) }
         smartPause?.startMonitoring()
     }
 
@@ -133,6 +163,13 @@ import Foundation
 }
 
 private extension Config {
+    /// Whether the waits between breaks are the same.
+    func hasSameIntervals(as other: Config) -> Bool {
+        shortBreakInterval == other.shortBreakInterval && longBreakInterval == other.longBreakInterval
+            && shortBreaks.map(\.interval) == other.shortBreaks.map(\.interval)
+            && longBreaks.map(\.interval) == other.longBreaks.map(\.interval)
+    }
+
     /// A feature that the settings don't mention is off.
     func feature(_ id: String) -> FeatureConfig {
         features.first { $0.id == id } ?? FeatureConfig(id, enabled: false)

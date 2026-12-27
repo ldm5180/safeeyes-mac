@@ -38,6 +38,8 @@ import Foundation
         check()
     }
 
+    func stopMonitoring() { timer?.cancel() }
+
     private func check() {
         let sinceInput = timeSinceInput()
         let lastInput = time.uptime - sinceInput

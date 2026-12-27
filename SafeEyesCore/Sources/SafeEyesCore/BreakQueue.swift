@@ -45,7 +45,7 @@ public struct BreakQueue {
         while current.name != name { next() }
         guard currentType == .short, !longs.isEmpty, let minutes = session?.minutesToLongBreak else { return }
         // The settings may have changed since.
-        if minutes > current.time && minutes <= longs[nextLong].interval { longs[nextLong].time = minutes }
+        if minutes > current.time { longs[nextLong].time = min(minutes, longs[nextLong].interval) }
     }
 
     public func isEmpty(_ type: BreakType) -> Bool {

@@ -4,13 +4,14 @@ import Testing
 @testable import SafeEyesCore
 
 /// The whole app with a pretend Mac.
-@MainActor private final class EngineRig: BreakScreen, Notifier {
+@MainActor final class EngineRig: BreakScreen, Notifier {
     let time = FakeTimeSource()
     var log: [String] = []
     var lastInput: Duration?
     var changes = 0
     var surroundings = Surroundings()
-    private(set) var engine: BreakEngine!
+    private(set) var host: EngineHost!
+    var engine: BreakEngine { host.engine }
 
     var saved: [Session] = []
 
@@ -19,15 +20,15 @@ import Testing
         let url = try #require(Bundle.module.url(forResource: "Fixtures/safeeyes-3.7.1", withExtension: "json"))
         _ = try config.apply(json: Data(contentsOf: url))
         edit(&config)
-        engine = BreakEngine(config: config, session: session, services: SystemServices(
+        host = EngineHost(config: config, session: session, services: SystemServices(
             time: time, screen: self, notifier: self,
             play: { [unowned self] sound, volume in log.append("\(time.clock) \(sound) \(volume)") },
             timeSinceInput: { [unowned self] in lastInput.map { time.uptime - $0 } ?? .zero },
             surroundings: { [unowned self] in surroundings },
             breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") },
             save: { [unowned self] in saved.append($0) }))
-        engine.onChange = { [unowned self] in changes += 1 }
-        engine.start()
+        host.onChange = { [unowned self] in changes += 1 }
+        host.start()
     }
 
     var screen: BreakScreenModel?
@@ -43,7 +44,7 @@ import Testing
     func menu() -> MenuModel { engine.menu(opensAtLogin: true) { Int($0.timeIntervalSince(self.time.now) / 60).description } }
 }
 
-@MainActor private func turnOff(_ id: String) -> (inout Config) -> Void {
+@MainActor func turnOff(_ id: String) -> (inout Config) -> Void {
     { config in for i in config.features.indices where config.features[i].id == id { config.features[i].enabled = false } }
 }
 
@@ -156,7 +157,7 @@ import Testing
 }
 
 /// Takes a break and tries to skip it.
-@MainActor private func skipBreak(_ rig: EngineRig) {
+@MainActor func skipBreak(_ rig: EngineRig) {
     rig.engine.perform(.takeBreak(.short))
     rig.time.advance(by: 3)
     rig.engine.breakScreen.press(.escape)

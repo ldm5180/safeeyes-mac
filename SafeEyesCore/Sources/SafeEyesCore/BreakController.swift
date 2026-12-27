@@ -21,12 +21,13 @@ import Foundation
         self.time = time
     }
 
-    public func enable() {
+    /// `nextBreakAt` is a value of `TimeSource.uptime`. Without it, a full interval starts.
+    public func enable(nextBreakAt: Duration? = nil) {
         reenable?.cancel()
         isEnabled = true
         disabledUntil = nil
         isIdle = false
-        startIfPossible()
+        startIfPossible(nextBreakAt: nextBreakAt)
     }
 
     /// Until the given wall-clock time, or until turned on again.
@@ -62,8 +63,8 @@ import Foundation
         if isEnabled && absences.isEmpty { scheduler.start(afterIdle: period) }
     }
 
-    private func startIfPossible() {
+    private func startIfPossible(nextBreakAt: Duration? = nil) {
         // While idle, Smart Pause resumes instead, once the user is back.
-        if isEnabled && !isIdle && absences.isEmpty { scheduler.start() }
+        if isEnabled && !isIdle && absences.isEmpty { scheduler.start(nextBreakAt: nextBreakAt) }
     }
 }
