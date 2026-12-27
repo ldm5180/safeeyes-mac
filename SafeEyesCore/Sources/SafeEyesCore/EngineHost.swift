@@ -37,7 +37,6 @@ import Foundation
         guard new != config else { return }
         config = new
         let old = engine
-        old.onChange = {}
         engine = BreakEngine(config: new, continuing: old, services: services)
         engine.onChange = { [weak self] in self?.engineChanged() }
         engine.start(continuing: old)

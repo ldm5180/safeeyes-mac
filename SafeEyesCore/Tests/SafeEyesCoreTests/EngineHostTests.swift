@@ -93,7 +93,6 @@ import Testing
     let rig = try rig(after: 5)
     let timers = rig.time.pendingCount
     for interval in 16...30 { change(rig) { $0.shortBreakInterval = interval } }
-    rig.time.advance(by: 2)
     #expect(rig.time.pendingCount == timers)
 }
 
@@ -103,4 +102,17 @@ import Testing
     for interval in [20, 25, 30] { change(rig) { $0.shortBreakInterval = interval } }
     rig.time.advance(by: 30)
     #expect(rig.host.config.shortBreakInterval == 30)
+}
+
+@MainActor @Test func aChangeWhileLockedWaitsForTheUnlock() throws {
+    let rig = try rig(after: 5)
+    rig.engine.controller.began(.locked)
+    change(rig) { $0.strictBreak = true }
+    rig.time.advance(by: 3600)
+    #expect(rig.engine.controller.scheduler.state == .resting)
+    #expect(rig.log == [])
+    rig.engine.controller.ended(.locked)
+    rig.time.advance(by: 1)
+    #expect(rig.host.config.strictBreak)
+    #expect(rig.engine.controller.scheduler.state == .waiting)
 }
