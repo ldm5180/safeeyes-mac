@@ -16,7 +16,8 @@ import SafeEyesCore
         }
     }
 
-    var session: SessionFile { SessionFile(url: url.deletingLastPathComponent().appending(path: "session.json")) }
+    var session: SavedFile<Session> { SavedFile(url: url.deletingLastPathComponent().appending(path: "session.json")) }
+    var statistics: SavedFile<Statistics> { SavedFile(url: url.deletingLastPathComponent().appending(path: "statistics.json")) }
 
     private var defaults: Data {
         Bundle.main.url(forResource: "safeeyes", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data()
@@ -29,6 +30,21 @@ import SafeEyesCore
         } catch {
             return (Config.load(defaults: defaults, user: nil).config, [error.localizedDescription])
         }
+    }
+
+    /// Whether there is a file that isn't valid JSON. Then nothing can be saved without losing what is in it.
+    var isDamaged: Bool {
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return (try? JSONDecoder().decode([String: JSONValue].self, from: data)) == nil
+    }
+
+    /// Changes only what is different, and nothing if the file is damaged.
+    func save(_ config: Config) throws {
+        let user = FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
+        let data = try config.json(defaults: defaults, user: user)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // The file itself, in case the user keeps it elsewhere and links to it.
+        try data.write(to: url.resolvingSymlinksInPath(), options: .atomic)
     }
 
     /// Opens the file in the user's editor, creating it from the defaults if there is none. Never overwrites it.

@@ -6,7 +6,7 @@ A menu bar app that reminds you to rest your eyes. Every so often it covers your
 
 This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safeeyes), the Linux break reminder by Gobinath and contributors. It is a separate project, not an official version, so please don't report its bugs to Safe Eyes.
 
-**Status:** version 0.1, new and only lightly used so far. See [what's missing](#not-there-yet) and [what hasn't been tested](#not-tested-yet).
+**Status:** version 0.1, new and only lightly used so far. See [the differences](#differences-from-safe-eyes) and [what hasn't been tested](#not-tested-yet).
 
 ## Features
 
@@ -20,8 +20,12 @@ This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safe
 - **Pauses during sleep and while the screen is locked.**
 - **A notification and a sound** shortly before each break, and a sound when it ends.
 - **Menu bar controls:** see when the next break is, take one now, turn breaks off for a while or until restart, and open at login.
+- **Settings window** for the times, the breaks and every feature. Changes apply at once.
+- **Pause Media** button on the break screen, for music and videos.
+- **Statistics** (off by default): breaks, skips and screen time, today and on average, shown during breaks.
+- **Links** such as `safeeyesmac://take-break`, for use in Shortcuts and scripts.
 - **Safety limits:** no break lasts longer than an hour, and the break screen closes itself if its countdown stalls.
-- **Private.** The app makes no network connections and collects nothing.
+- **Private.** The app makes no network connections. Statistics stay in a file on your Mac.
 
 ## Requirements
 
@@ -56,9 +60,9 @@ The only permission it asks for is to show notifications. Breaks work without it
 
 ## Settings
 
-Choose **Settings…** in the menu to open the settings file, `~/Library/Application Support/SafeEyesMac/safeeyes.json`. **Changes take effect the next time the app starts.**
+Choose **Settings…** in the menu. Everything in the window is kept in `~/Library/Application Support/SafeEyesMac/safeeyes.json`, which you can also edit yourself. The app reads the file when it starts and whenever you open the settings window. The window only changes the settings you change, and leaves the rest of the file alone.
 
-You only need to include what you want to change. This gives you 20 seconds every 20 minutes and a minute every 100 minutes, with Postpone turned on:
+In the file, you only need to include what you want to change. This gives you 20 seconds every 20 minutes and a minute every 100 minutes, with Postpone turned on:
 
 ```json
 {
@@ -107,7 +111,7 @@ The other features are set up under `plugins`, as in the original. For example, 
 }
 ```
 
-Add `"enabled": false` to turn off `audiblealert`, `notification`, `smartpause`, `limitconsecutiveskipping` or `donotdisturb`.
+Add `"enabled": false` to turn off `audiblealert`, `notification`, `smartpause`, `limitconsecutiveskipping`, `mediacontrol` or `donotdisturb`, or `"enabled": true` to turn on `healthstats`, the statistics. A new day starts at midnight, or at the time in `statistics_reset_cron`, which only takes daily times such as `"30 4 * * *"` for 4:30.
 
 Do Not Disturb (`donotdisturb`) has these settings:
 
@@ -122,17 +126,24 @@ List apps by bundle ID, separated by spaces, such as `"com.apple.iWork.Keynote c
 
 The format is the same as on Linux, so you can copy your `safeeyes.json` across. You'll need to correct any image paths, and settings for missing features do nothing. The shortcuts are always Esc and Space. If a value isn't valid, the app tells you and uses the default.
 
-## Not there yet
+## Links
 
-These parts of Safe Eyes haven't been ported:
+Open these from Shortcuts, a script or `open` in Terminal. They can do what the menu allows at that moment, and nothing else.
 
-- A settings window
-- Locking the screen after a break
-- Pausing media
-- Break statistics
-- Command-line control
+| Link | Effect |
+|---|---|
+| `safeeyesmac://take-break` | Take a break now. Add `?type=short` or `?type=long` to choose. |
+| `safeeyesmac://disable?minutes=30` | Turn breaks off for up to 1440 minutes, or until restart without `minutes` |
+| `safeeyesmac://enable` | Turn breaks on |
+| `safeeyesmac://settings` | Open the settings |
 
-Translations and third-party plugins aren't planned.
+## Differences from Safe Eyes
+
+- It never locks the screen after a break. macOS decides when to lock.
+- Pause Media is always shown, because macOS doesn't tell apps whether something is playing. It uses a private part of macOS, so an update could break it.
+- Translations and third-party plugins aren't planned.
+
+[MACOS_PLAN.md](MACOS_PLAN.md) lists the smaller differences.
 
 ## Not tested yet
 
@@ -162,6 +173,6 @@ The tests control the clock themselves, so a whole day of breaks runs in well un
 
 - **[Safe Eyes](https://github.com/slgobinath/safeeyes)** by Gobinath and contributors: the design, the scheduling rules, many of the tests, the sounds and the default breaks. Ported from version 3.7.1.
 - **[Repose](https://github.com/fikrikarim/repose)** by Fikri Karim: the approach to covering the screen, and detecting the camera.
-- **[StandLock](https://github.com/yagizdo/standlock)** by Yilmaz Yagiz Dokumaci: idle detection.
+- **[StandLock](https://github.com/yagizdo/standlock)** by Yilmaz Yagiz Dokumaci: idle detection and pausing media.
 
 Safe Eyes for macOS is free software under the [GNU General Public License](LICENSE), version 3 or later, like the original. The code from Repose and StandLock is under the MIT License. See [THIRD_PARTY.md](THIRD_PARTY.md) for the full notices.

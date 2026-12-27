@@ -39,8 +39,8 @@ SOFTWARE.
 
 ## StandLock
 
-`App/System/IdleMonitor.swift` follows `IdleDetector.swift` in
-[StandLock](https://github.com/yagizdo/standlock) (commit a87b36e).
+`App/System/IdleMonitor.swift` and `App/System/MediaController.swift` follow `IdleDetector.swift` and
+`MediaController.swift` in [StandLock](https://github.com/yagizdo/standlock) (commit a87b36e).
 
 MIT License
 

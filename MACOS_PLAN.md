@@ -354,12 +354,12 @@ Then the features:
   - Camera or microphone in use (new, optional).
   - On battery (off by default, as in the original).
 - [ ] **Skip limit:** hide Skip and Postpone after N in a row (default 2).
-- [ ] **Screen lock** after long breaks unless ended within `min_seconds`, plus "lock now" and "lock after break" buttons. See StandLock's `SystemScreenLock.swift`. Private API, so check that the symbol exists.
+- **Dropped: screen lock** after long breaks unless ended within `min_seconds`, plus "lock now" and "lock after break" buttons. See StandLock's `SystemScreenLock.swift`. Private API, so check that the symbol exists.
 - [ ] **Pause media** button. Detecting whether something is playing has been restricted since macOS 15.4, so always show the button instead of only during playback. Private API: confirm it works on your macOS version.
 - [ ] **Health statistics:** breaks, skipped, screen time, averages.
 - [ ] **URL scheme** (optional) in place of the command line: `open "safeeyesmac://take-break"`.
 
-**Decisions** (2026-12-26): calls count as Do Not Disturb. The Mac isn't locked after long breaks unless that is turned on; macOS decides when to lock. The skip limit stays on. Order: Do Not Disturb, skip limit, `persist_state`, then the settings window and the rest.
+**Decisions** (2026-12-26): calls count as Do Not Disturb. The app never locks the Mac; macOS decides when to lock, so screen lock is dropped. The skip limit stays on. Order: Do Not Disturb, skip limit, `persist_state`, then the settings window and the rest.
 
 **Status** (2026-12-26): Do Not Disturb, the skip limit and `persist_state` are built and tested in the core, and read real values from macOS. Boxes are ticked once checked on screen.
 - Full screen is recognized by the missing desktop: the wallpaper and icon windows (layers -2147483625 and -2147483603) are gone in a full-screen Space. The first version looked for the menu bar window instead and failed on screen, because that window stays in full screen. A window covering a whole display also counts, for games and players that don't use macOS full screen.
@@ -371,6 +371,16 @@ Then the features:
 - Hands-on test by Lenny: Photo Booth and Voice Memos counted as calls, and a full-screen video as full screen.
 - Playing music briefly counted as a call: macOS itself (`com.apple.CoreSpeech`, most likely "Hey Siri") uses the microphone while sound plays through the speakers. It is now ignored, checked with a real sound.
 - Still to check by hand: Split View, music through a headset, and the microphone alone again since that last change.
+
+**The rest of phase 4** (2026-12-26): settings window, statistics, Pause Media and links are built, tested in the core and checked in the app.
+- Saving changes only the settings that differ, and refuses to write over a damaged file. Unknown settings survive.
+- New settings apply at once by replacing the engine. The wait goes on where it was, unless the intervals changed. During a warning, break or absence they wait until it is over, so nobody can call off a break by changing a setting.
+- Postponed breaks aren't counted until they are taken. The original counts each attempt.
+- Unused days don't count in the averages, and screen time across the end of a day is split.
+- Pause Media was checked on macOS 27.3 with a test player: it received a pause.
+- A link that starts the app arrived before the app was ready and was lost. Fixed.
+- Links do nothing while Smart Pause has paused the app. The log says so.
+- Still to check by hand: adding a picture and an app to a list, reordering breaks, and pausing a real player.
 
 ### Phase 5: publish the source
 - [ ] README: what it is, credit and link to Safe Eyes, screenshot, build steps, permissions used

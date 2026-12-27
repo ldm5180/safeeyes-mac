@@ -4,10 +4,11 @@ import SafeEyesCore
 
 /// Pauses breaks during sleep and while the screen is locked.
 @MainActor final class PowerMonitor: NSObject {
-    private let controller: BreakController
+    /// The current one: it changes with the settings.
+    private let controller: () -> BreakController
     private let clock: AlarmClock
 
-    init(controller: BreakController, clock: AlarmClock) {
+    init(controller: @escaping () -> BreakController, clock: AlarmClock) {
         (self.controller, self.clock) = (controller, clock)
         super.init()
         let workspace = NSWorkspace.shared.notificationCenter
@@ -22,23 +23,23 @@ import SafeEyesCore
 
     @objc private func willSleep() {
         log.notice("Sleep")
-        controller.began(.asleep)
+        controller().began(.asleep)
     }
 
     @objc private func didWake() {
         log.notice("Wake")
-        controller.ended(.asleep)
+        controller().ended(.asleep)
         clock.check()
     }
 
     @objc private func locked() {
         log.notice("Lock")
-        controller.began(.locked)
+        controller().began(.locked)
     }
 
     @objc private func unlocked() {
         log.notice("Unlock")
-        controller.ended(.locked)
+        controller().ended(.locked)
     }
 
     @objc private func clockChanged() { clock.check() }

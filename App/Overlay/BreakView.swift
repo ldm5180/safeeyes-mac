@@ -31,6 +31,10 @@ struct BreakView: View {
                     if state.model.showsPostpone { button("Postpone", key: "Space", .postpone) }
                     if state.model.showsSkip { button("Skip", key: "Esc", .skip) }
                 }
+                if state.model.canPauseMedia {
+                    Button("Pause Media", systemImage: "pause.fill") { onAction(.pauseMedia) }
+                        .buttonStyle(.plain).foregroundStyle(.gray)
+                }
             }
             .padding(40)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
