@@ -361,7 +361,7 @@ Then the features:
 - [ ] README: what it is, credit and link to Safe Eyes, screenshot, build steps, permissions used
 - [ ] GPL-3.0 `LICENSE`, `THIRD_PARTY.md`, original copyright lines in ported files
 - [ ] A note that it uses private APIs for locking and media
-- [ ] Optional GitHub Actions job running `swift test` and an unsigned build
+- [x] GitHub Actions jobs running `swift test` and a locally signed build (`.github/workflows/ci.yml`)
 
 Source only, no downloads. A downloaded unsigned app gets blocked by Gatekeeper; one built locally does not.
 

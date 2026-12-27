@@ -1,5 +1,7 @@
 # Safe Eyes for macOS
 
+[![CI](https://github.com/ldm5180/safeeyes-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/ldm5180/safeeyes-mac/actions/workflows/ci.yml)
+
 A menu bar app that reminds you to rest your eyes. Every so often it covers your screens with a short break and a suggestion, such as "Focus on a point in the far distance".
 
 This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safeeyes), the Linux break reminder by Gobinath and contributors. It is a separate project, not an official version, so please don't report its bugs to Safe Eyes.
@@ -134,7 +136,7 @@ The logic is in `SafeEyesCore`, a Swift package that doesn't use AppKit and is d
 swift test --package-path SafeEyesCore
 ```
 
-The tests control the clock themselves, so a whole day of breaks runs in well under a second.
+The tests control the clock themselves, so a whole day of breaks runs in well under a second. GitHub Actions runs them and builds the app on every push.
 
 | Path | Contents |
 |---|---|
