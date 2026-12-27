@@ -9,6 +9,7 @@ import Testing
     var log: [String] = []
     var lastInput: Duration?
     var changes = 0
+    var surroundings = Surroundings()
     private(set) var engine: BreakEngine!
 
     init(_ edit: (inout Config) -> Void = { _ in }) throws {
@@ -19,7 +20,9 @@ import Testing
         engine = BreakEngine(config: config, services: SystemServices(
             time: time, screen: self, notifier: self,
             play: { [unowned self] sound, volume in log.append("\(time.clock) \(sound) \(volume)") },
-            timeSinceInput: { [unowned self] in lastInput.map { time.uptime - $0 } ?? .zero }))
+            timeSinceInput: { [unowned self] in lastInput.map { time.uptime - $0 } ?? .zero },
+            surroundings: { [unowned self] in surroundings },
+            breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") }))
         engine.onChange = { [unowned self] in changes += 1 }
         engine.start()
     }
@@ -124,4 +127,23 @@ import Testing
     #expect(rig.log == [])
     #expect(rig.menu().items[0].title == "No breaks available")
     #expect(!rig.menu().allows(.disable(seconds: nil)))
+}
+
+@MainActor @Test func aCallSkipsTheBreakBeforeAnythingIsAnnounced() throws {
+    let rig = try EngineRig(turnOff("smartpause"))
+    rig.surroundings.isInCall = true
+    rig.time.advance(by: 16 * 60)
+    #expect(rig.log == ["13:15:00 skipped: call"])
+    rig.surroundings.isInCall = false
+    rig.time.advance(by: 15 * 60)
+    #expect(rig.log.contains("13:30:10 show"))
+}
+
+@MainActor @Test func aCallThatStartsDuringTheWarningSkipsTheBreak() throws {
+    let rig = try EngineRig()
+    rig.time.advance(by: 15 * 60 + 5)
+    rig.surroundings.isInCall = true
+    rig.time.advance(by: 60)
+    #expect(rig.log.last == "13:15:10 skipped: call")
+    #expect(!rig.log.contains("13:15:10 show"))
 }

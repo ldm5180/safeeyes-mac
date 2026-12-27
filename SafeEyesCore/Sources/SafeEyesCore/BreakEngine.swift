@@ -9,12 +9,17 @@ import Foundation
     /// Gets the volume from 0 to 1.
     public var play: (AlertSound, Double) -> Void
     public var timeSinceInput: () -> Duration
+    public var surroundings: () -> Surroundings
+    /// Called when Do Not Disturb skips a break.
+    public var breakSkipped: (DoNotDisturb.Reason) -> Void
 
     public init(
         time: any TimeSource, screen: any BreakScreen, notifier: any Notifier,
-        play: @escaping (AlertSound, Double) -> Void, timeSinceInput: @escaping () -> Duration
+        play: @escaping (AlertSound, Double) -> Void, timeSinceInput: @escaping () -> Duration,
+        surroundings: @escaping () -> Surroundings, breakSkipped: @escaping (DoNotDisturb.Reason) -> Void
     ) {
-        (self.time, self.screen, self.notifier, self.play, self.timeSinceInput) = (time, screen, notifier, play, timeSinceInput)
+        (self.time, self.screen, self.notifier, self.play) = (time, screen, notifier, play)
+        (self.timeSinceInput, self.surroundings, self.breakSkipped) = (timeSinceInput, surroundings, breakSkipped)
     }
 }
 
@@ -46,6 +51,7 @@ import Foundation
             case "notification": BreakNotification(feature, warningTime: config.preBreakWarningTime, notifier: services.notifier)
             case "audiblealert": AudibleAlert(feature, play: services.play)
             case "smartpause": smartPause
+            case "donotdisturb": DoNotDisturb(feature, surroundings: services.surroundings, onSkip: services.breakSkipped)
             default: nil
             }
         }
