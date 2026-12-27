@@ -7,6 +7,9 @@ let log = Logger(subsystem: "local.safeeyesmac", category: "app")
 
 /// Connects the engine to macOS.
 @MainActor final class AppController {
+    /// Keeps App Nap from delaying the timers. The Mac can still sleep.
+    private let activity = ProcessInfo.processInfo.beginActivity(
+        options: .userInitiatedAllowingIdleSystemSleep, reason: "Timing breaks")
     private let clock = SystemClock()
     private let screen = OverlayController()
     private let sounds = SoundPlayer()
@@ -27,6 +30,12 @@ let log = Logger(subsystem: "local.safeeyesmac", category: "app")
             surroundings: { SurroundingsMonitor.read() },
             breakSkipped: { log.notice("Break skipped: \(String(describing: $0), privacy: .public)") },
             save: { session.save($0) })
+        services.idleChanged = { change in
+            switch change {
+            case .paused: log.notice("Smart Pause: countdown stopped")
+            case .resumed(let away): log.notice("Smart Pause: countdown continues after \(Int(away / .seconds(1))) s without input")
+            }
+        }
         services.saveStatistics = { statistics.save($0) }
         services.pauseMedia = MediaController.pause
         host = EngineHost(config: config, session: session.load(), statistics: statistics.load(), services: services)

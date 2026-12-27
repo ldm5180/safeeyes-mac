@@ -16,7 +16,7 @@ This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safe
 - **Strict mode** removes Skip.
 - **Skip limit:** after two breaks in a row were skipped or postponed, the next one has neither button.
 - **Do Not Disturb** skips breaks while the app in front is full screen, or while the camera or microphone is in use.
-- **Smart Pause** stops the clock while you're away from the keyboard. A long enough absence counts as your long break.
+- **Smart Pause** stops the clock while you're away from the keyboard. A long enough absence counts as your long break. By default it only takes 5 seconds without input, so if you read a lot and breaks come late, raise **Away after** in the settings.
 - **Pauses during sleep and while the screen is locked.**
 - **A notification and a sound** shortly before each break, and a sound when it ends.
 - **Menu bar controls:** see when the next break is, take one now, turn breaks off for a while or until restart, and open at login.

@@ -380,6 +380,7 @@ Then the features:
 - Pause Media was checked on macOS 27.3 with a test player: it received a pause.
 - A link that starts the app arrived before the app was ready and was lost. Fixed.
 - Links do nothing while Smart Pause has paused the app. The log says so.
+- In use (2026-12-27), breaks came about 7 minutes late or not before the lid was closed. The likely cause is `idle_time`: at the original 5 seconds, reading counts as being away. The log now says when Smart Pause stops the countdown. The App Nap protection from section 2 was missing and is now in.
 - Still to check by hand: adding a picture and an app to a list, reordering breaks, and pausing a real player.
 
 ### Phase 5: publish the source

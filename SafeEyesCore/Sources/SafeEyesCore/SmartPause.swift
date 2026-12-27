@@ -5,6 +5,8 @@ import Foundation
 
 /// Pauses breaks while the user is away from the keyboard.
 @MainActor public final class SmartPause: Feature {
+    public enum Change: Equatable, Sendable { case paused, resumed(after: Duration) }
+
     public let id = "smartpause"
     public let allowsBreakOverride = false
     /// Pause after this long without input.
@@ -14,15 +16,18 @@ import Foundation
     private let time: any TimeSource
     /// How long ago the last input was.
     private let timeSinceInput: () -> Duration
+    private let onChange: (Change) -> Void
     private var idleStart: Duration?
     private var timer: (any Cancellable)?
     public weak var controller: BreakController?
 
-    public init(idleTime: Duration, postponeIfActive: Bool, time: any TimeSource, timeSinceInput: @escaping () -> Duration) {
+    public init(idleTime: Duration, postponeIfActive: Bool, time: any TimeSource,
+                timeSinceInput: @escaping () -> Duration, onChange: @escaping (Change) -> Void = { _ in }) {
         self.idleTime = idleTime
         self.postponeIfActive = postponeIfActive
         self.time = time
         self.timeSinceInput = timeSinceInput
+        self.onChange = onChange
     }
 
     /// Someone who gave input within this time is still active.
@@ -47,9 +52,11 @@ import Foundation
             if sinceInput < idleTime {
                 idleStart = nil
                 controller?.idleEnded(after: lastInput - start)
+                onChange(.resumed(after: lastInput - start))
             }
         } else if sinceInput >= idleTime, controller?.idleBegan() == true {
             idleStart = lastInput
+            onChange(.paused)
         }
         timer = time.schedule(at: .elapsed(time.uptime + .seconds(1))) { [weak self] in self?.check() }
     }

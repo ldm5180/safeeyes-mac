@@ -12,6 +12,8 @@ import Foundation
     public var surroundings: () -> Surroundings
     /// Called when Do Not Disturb skips a break.
     public var breakSkipped: (DoNotDisturb.Reason) -> Void
+    /// Called when Smart Pause stops the countdown, and with the time away when the user is back.
+    public var idleChanged: (SmartPause.Change) -> Void = { _ in }
     /// Called with what to remember, if `persist_state` is on.
     public var save: (Session) -> Void
     /// Called with the statistics, if they are on.
@@ -75,7 +77,7 @@ import Foundation
         let smartPause = idle.enabled ? SmartPause(
             idleTime: .seconds(idle.settings["idle_time"]?.int(from: 1) ?? 5),
             postponeIfActive: idle.settings["postpone_if_active"]?.bool ?? false,
-            time: services.time, timeSinceInput: services.timeSinceInput) : nil
+            time: services.time, timeSinceInput: services.timeSinceInput, onChange: services.idleChanged) : nil
         self.smartPause = smartPause
         let skipLimit = SkipLimit(config[feature: "limitconsecutiveskipping"], skipped: session?.skipped ?? 0)
         self.skipLimit = skipLimit

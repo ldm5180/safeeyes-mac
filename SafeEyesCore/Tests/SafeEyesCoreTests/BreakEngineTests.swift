@@ -16,6 +16,7 @@ import Testing
     var saved: [Session] = []
     var statistics: [Statistics] = []
     var mediaPauses = 0
+    var idleChanges: [SmartPause.Change] = []
 
     init(resuming session: Session? = nil, statistics: Statistics? = nil, canPauseMedia: Bool = true, _ edit: (inout Config) -> Void = { _ in }) throws {
         var config = Config()
@@ -30,6 +31,7 @@ import Testing
             breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") },
             save: { [unowned self] in saved.append($0) })
         services.saveStatistics = { [unowned self] in self.statistics.append($0) }
+        services.idleChanged = { [unowned self] in idleChanges.append($0) }
         if canPauseMedia { services.pauseMedia = { [unowned self] in mediaPauses += 1 } }
         host = EngineHost(config: config, session: session, statistics: statistics, services: services)
         host.onChange = { [unowned self] in changes += 1 }
@@ -92,6 +94,28 @@ import Testing
     patient.lastInput = nil
     patient.time.advance(by: 20 * 60)
     #expect(patient.engine.controller.scheduler.state == .warning)
+}
+
+@MainActor @Test func smartPauseReportsWhenItStopsAndRestartsTheCountdown() throws {
+    let rig = try EngineRig()
+    rig.time.advance(by: 60)
+    rig.lastInput = rig.time.uptime
+    rig.time.advance(by: 4)
+    #expect(rig.idleChanges == [])
+    rig.time.advance(by: 36)
+    #expect(rig.idleChanges == [.paused])
+    // Until the input, not until the app noticed it.
+    rig.lastInput = rig.time.uptime
+    rig.time.advance(by: 1)
+    #expect(rig.idleChanges == [.paused, .resumed(after: .seconds(40))])
+}
+
+@MainActor @Test func smartPauseReportsNothingWhileItCannotPause() throws {
+    let rig = try EngineRig()
+    rig.engine.perform(.disable(seconds: nil))
+    rig.lastInput = rig.time.uptime
+    rig.time.advance(by: 60)
+    #expect(rig.idleChanges == [])
 }
 
 @MainActor @Test func theMenuFollowsTheEngine() throws {
