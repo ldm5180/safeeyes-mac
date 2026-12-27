@@ -244,7 +244,7 @@ This applies only while the app is active, and invalid combinations raise an exc
 - Another app activating itself mid-break takes the keyboard. Strict mode has to retake focus; checking every 0.3 s got it back in about 0.2 s. Decided: normal mode retakes it too, without activating the app.
 - Hiding the menu bar and Dock sends `didChangeScreenParametersNotification` with the same screens. Rebuild the windows only when the screen frames have changed.
 
-**Hands-on results** (2026-12-26, built-in display; Claude drove the Mac with real clicks and key presses):
+**Hands-on results** (2026-12-26, built-in display, with real clicks and key presses):
 
 | Check | Normal | Strict |
 |---|---|---|
@@ -383,9 +383,9 @@ Then the features:
 - Still to check by hand: adding a picture and an app to a list, reordering breaks, and pausing a real player.
 
 ### Phase 5: publish the source
-- [ ] README: what it is, credit and link to Safe Eyes, screenshot, build steps, permissions used
-- [ ] GPL-3.0 `LICENSE`, `THIRD_PARTY.md`, original copyright lines in ported files
-- [ ] A note that it uses private APIs for locking and media
+- [x] README: what it is, credit and link to Safe Eyes, build steps, permissions used
+- [x] GPL-3.0 `LICENSE`, `THIRD_PARTY.md`, original copyright lines in ported files
+- [x] A note that it uses a private API for media
 - [x] GitHub Actions jobs running `swift test` and a locally signed build (`.github/workflows/ci.yml`)
 
 Source only, no downloads. A downloaded unsigned app gets blocked by Gatekeeper; one built locally does not.
@@ -427,6 +427,6 @@ git clone https://github.com/fikrikarim/repose && git -C repose checkout 32dadd5
 
 On 2026-12-26 this Mac (macOS 27.3) had only the command line tools: `xcodebuild` was missing and plain `swift test` failed on an empty package. Before phase 2, confirm that `swift test` passes on a new package with Xcode installed, because TDD depends on it.
 
-Suggested first prompt for Claude Code, run from `safeeyes-mac`:
+Suggested first prompt, run from `safeeyes-mac`:
 
 > Read MACOS_PLAN.md. Build phase 1 only: the throwaway overlay experiment. The reference code is in ../reference. Tell me what to test by hand, then record my results in MACOS_PLAN.md before we move on.
