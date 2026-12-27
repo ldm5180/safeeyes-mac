@@ -69,18 +69,18 @@ import Foundation
         self.config = config
         time = services.time
         save = config.persistState ? services.save : nil
-        menuSettings = config.feature("trayicon").settings
+        menuSettings = config[feature: "trayicon"].settings
         breakScreen = BreakScreenFeature(config: config, screen: services.screen)
-        let idle = config.feature("smartpause")
+        let idle = config[feature: "smartpause"]
         let smartPause = idle.enabled ? SmartPause(
             idleTime: .seconds(idle.settings["idle_time"]?.int(from: 1) ?? 5),
             postponeIfActive: idle.settings["postpone_if_active"]?.bool ?? false,
             time: services.time, timeSinceInput: services.timeSinceInput) : nil
         self.smartPause = smartPause
-        let skipLimit = SkipLimit(config.feature("limitconsecutiveskipping"), skipped: session?.skipped ?? 0)
+        let skipLimit = SkipLimit(config[feature: "limitconsecutiveskipping"], skipped: session?.skipped ?? 0)
         self.skipLimit = skipLimit
         let healthStats = HealthStats(
-            config.feature("healthstats"), saved: statistics, time: services.time, save: services.saveStatistics)
+            config[feature: "healthstats"], saved: statistics, time: services.time, save: services.saveStatistics)
         self.healthStats = healthStats
         let observer = ChangeObserver()
 
@@ -197,10 +197,5 @@ private extension Config {
         shortBreakInterval == other.shortBreakInterval && longBreakInterval == other.longBreakInterval
             && shortBreaks.map(\.interval) == other.shortBreaks.map(\.interval)
             && longBreaks.map(\.interval) == other.longBreaks.map(\.interval)
-    }
-
-    /// A feature that the settings don't mention is off.
-    func feature(_ id: String) -> FeatureConfig {
-        features.first { $0.id == id } ?? FeatureConfig(id, enabled: false)
     }
 }
