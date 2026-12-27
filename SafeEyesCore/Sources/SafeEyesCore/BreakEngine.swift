@@ -12,14 +12,17 @@ import Foundation
     public var surroundings: () -> Surroundings
     /// Called when Do Not Disturb skips a break.
     public var breakSkipped: (DoNotDisturb.Reason) -> Void
+    /// Called with what to remember, if `persist_state` is on.
+    public var save: (Session) -> Void
 
     public init(
         time: any TimeSource, screen: any BreakScreen, notifier: any Notifier,
         play: @escaping (AlertSound, Double) -> Void, timeSinceInput: @escaping () -> Duration,
-        surroundings: @escaping () -> Surroundings, breakSkipped: @escaping (DoNotDisturb.Reason) -> Void
+        surroundings: @escaping () -> Surroundings, breakSkipped: @escaping (DoNotDisturb.Reason) -> Void,
+        save: @escaping (Session) -> Void
     ) {
         (self.time, self.screen, self.notifier, self.play) = (time, screen, notifier, play)
-        (self.timeSinceInput, self.surroundings, self.breakSkipped) = (timeSinceInput, surroundings, breakSkipped)
+        (self.timeSinceInput, self.surroundings, self.breakSkipped, self.save) = (timeSinceInput, surroundings, breakSkipped, save)
     }
 }
 
@@ -31,10 +34,16 @@ import Foundation
     public var onChange: () -> Void = {}
     private let menuSettings: [String: JSONValue]
     private let smartPause: SmartPause?
+    private let skipLimit: SkipLimit
+    private let save: ((Session) -> Void)?
+    private var lastSaved: Session?
     private let time: any TimeSource
 
-    public init(config: Config, services: SystemServices) {
+    /// `session` is what was saved last time.
+    public init(config: Config, session: Session? = nil, services: SystemServices) {
         time = services.time
+        save = config.persistState ? services.save : nil
+        let session = config.persistState ? session : nil
         menuSettings = config.feature("trayicon").settings
         breakScreen = BreakScreenFeature(config: config, screen: services.screen)
         let idle = config.feature("smartpause")
@@ -43,6 +52,8 @@ import Foundation
             postponeIfActive: idle.settings["postpone_if_active"]?.bool ?? false,
             time: services.time, timeSinceInput: services.timeSinceInput) : nil
         self.smartPause = smartPause
+        let skipLimit = SkipLimit(config.feature("limitconsecutiveskipping"), skipped: session?.skipped ?? 0)
+        self.skipLimit = skipLimit
         let observer = ChangeObserver()
 
         // The settings decide who is asked first. The screen and the menu never object, so they come last.
@@ -51,18 +62,30 @@ import Foundation
             case "notification": BreakNotification(feature, warningTime: config.preBreakWarningTime, notifier: services.notifier)
             case "audiblealert": AudibleAlert(feature, play: services.play)
             case "smartpause": smartPause
-            case "limitconsecutiveskipping": SkipLimit(feature)
+            case "limitconsecutiveskipping": skipLimit
             case "donotdisturb": DoNotDisturb(feature, surroundings: services.surroundings, onSkip: services.breakSkipped)
             default: nil
             }
         }
         features += [breakScreen, observer]
         controller = BreakController(
-            scheduler: BreakScheduler(config: config, time: services.time, features: features), time: services.time)
+            scheduler: BreakScheduler(config: config, time: services.time, features: features, resuming: session), time: services.time)
 
         breakScreen.scheduler = controller.scheduler
         smartPause?.controller = controller
-        observer.onChange = { [weak self] in self?.onChange() }
+        observer.onChange = { [weak self] in
+            self?.saveSession()
+            self?.onChange()
+        }
+    }
+
+    private func saveSession() {
+        guard let save else { return }
+        var session = controller.scheduler.session
+        session.skipped = skipLimit.skipped
+        guard session != lastSaved else { return }
+        lastSaved = session
+        save(session)
     }
 
     public func start() {

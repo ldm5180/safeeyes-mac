@@ -25,13 +25,16 @@ import Foundation
 
     public init(
         config: Config, time: any TimeSource, features: [any Feature] = [],
-        random: any RandomNumberGenerator = SystemRandomNumberGenerator()
+        resuming session: Session? = nil, random: any RandomNumberGenerator = SystemRandomNumberGenerator()
     ) {
         self.config = config
         self.time = time
         self.features = features
-        queue = BreakQueue(config: config, random: random)
+        queue = BreakQueue(config: config, resuming: session, random: random)
     }
+
+    /// The place in the cycle of breaks.
+    var session: Session { queue?.session ?? Session() }
 
     public func hasBreaks(_ type: BreakType) -> Bool { queue.map { !$0.isEmpty(type) } ?? false }
 

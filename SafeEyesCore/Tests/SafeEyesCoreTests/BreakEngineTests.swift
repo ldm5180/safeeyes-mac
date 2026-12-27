@@ -12,17 +12,20 @@ import Testing
     var surroundings = Surroundings()
     private(set) var engine: BreakEngine!
 
-    init(_ edit: (inout Config) -> Void = { _ in }) throws {
+    var saved: [Session] = []
+
+    init(resuming session: Session? = nil, _ edit: (inout Config) -> Void = { _ in }) throws {
         var config = Config()
         let url = try #require(Bundle.module.url(forResource: "Fixtures/safeeyes-3.7.1", withExtension: "json"))
         _ = try config.apply(json: Data(contentsOf: url))
         edit(&config)
-        engine = BreakEngine(config: config, services: SystemServices(
+        engine = BreakEngine(config: config, session: session, services: SystemServices(
             time: time, screen: self, notifier: self,
             play: { [unowned self] sound, volume in log.append("\(time.clock) \(sound) \(volume)") },
             timeSinceInput: { [unowned self] in lastInput.map { time.uptime - $0 } ?? .zero },
             surroundings: { [unowned self] in surroundings },
-            breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") }))
+            breakSkipped: { [unowned self] in log.append("\(time.clock) skipped: \($0)") },
+            save: { [unowned self] in saved.append($0) }))
         engine.onChange = { [unowned self] in changes += 1 }
         engine.start()
     }
@@ -181,4 +184,44 @@ import Testing
         #expect(rig.engine.controller.scheduler.state == .waiting)
         #expect(rig.screen?.showsSkip == true)
     }
+}
+
+@MainActor private func remember(_ config: inout Config) {
+    config.persistState = true
+    turnOff("smartpause")(&config)
+}
+
+@MainActor @Test func aRestartContinuesWhereItLeftOff() throws {
+    let before = try EngineRig(remember)
+    before.time.advance(by: 16 * 60)
+    skipBreak(before)
+    skipBreak(before)
+    let session = try #require(before.saved.last)
+    #expect(session.minutesToLongBreak == 30 && session.skipped == 2)
+
+    let after = try EngineRig(resuming: session, remember)
+    #expect(after.menu().items[0].title == "Next breaks at 15/30")
+    skipBreak(after)
+    #expect(after.screen?.message == session.nextBreak)
+    #expect(after.screen?.showsSkip == false)
+}
+
+@MainActor @Test func nothingIsRememberedUnlessTurnedOn() throws {
+    let rig = try EngineRig(turnOff("smartpause"))
+    rig.time.advance(by: 32 * 60)
+    #expect(rig.saved == [])
+    let after = try EngineRig(resuming: Session(nextBreak: "Blink your eyes", minutesToLongBreak: 30, skipped: 2))
+    #expect(after.menu().items[0].title == "Next breaks at 15/75")
+    skipBreak(after)
+    #expect(after.screen?.showsSkip == true)
+}
+
+@MainActor @Test func theSessionIsOnlySavedWhenItChanges() throws {
+    let rig = try EngineRig(remember)
+    #expect(rig.saved.count == 1)
+    rig.engine.perform(.disable(seconds: nil))
+    rig.engine.perform(.enable)
+    #expect(rig.saved.count == 1)
+    rig.time.advance(by: 16 * 60)
+    #expect(rig.saved.count == 2)
 }

@@ -10,7 +10,9 @@
     public private(set) var skipped = 0
     private let allowed: Int
 
-    public init(_ config: FeatureConfig) {
+    /// `skipped` continues an earlier count.
+    public init(_ config: FeatureConfig, skipped: Int = 0) {
+        self.skipped = max(0, skipped)
         isEnabled = config.enabled
         allowed = config.settings["number_of_allowed_skips_in_a_row"]?.int(from: 0) ?? 2
     }
