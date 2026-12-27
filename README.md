@@ -1,0 +1,153 @@
+# Safe Eyes for macOS
+
+A menu bar app that reminds you to rest your eyes. Every so often it covers your screens with a short break and a suggestion, such as "Focus on a point in the far distance".
+
+This is a native Swift rewrite of [Safe Eyes](https://github.com/slgobinath/safeeyes), the Linux break reminder by Gobinath and contributors. It is a separate project, not an official version, so please don't report its bugs to Safe Eyes.
+
+**Status:** version 0.1, new and only lightly used so far. See [what's missing](#not-there-yet) and [what hasn't been tested](#not-tested-yet).
+
+## Features
+
+- **Short and long breaks.** By default, 15 seconds about every 15 minutes, with a 60-second break in place of every fifth one. You can change the times, the messages and the order, and add images.
+- **Covers every display**, including full-screen apps and displays connected during a break.
+- **Skip or postpone** with a button, or with Esc and Space. Postpone is off by default.
+- **Strict mode** removes Skip.
+- **Smart Pause** stops the clock while you're away from the keyboard. A long enough absence counts as your long break.
+- **Pauses during sleep and while the screen is locked.**
+- **A notification and a sound** shortly before each break, and a sound when it ends.
+- **Menu bar controls:** see when the next break is, take one now, turn breaks off for a while or until restart, and open at login.
+- **Safety limits:** no break lasts longer than an hour, and the break screen closes itself if its countdown stalls.
+- **Private.** The app makes no network connections and collects nothing.
+
+## Requirements
+
+- macOS 14 or later
+- [Xcode](https://apps.apple.com/app/xcode/id497799835) with Swift 6, not just the command line tools
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen), which creates the Xcode project
+
+There is no download. You build the app yourself, and it needs no Apple Developer account. It has been built and run with Xcode 27.3 on macOS 27.3, on Apple silicon.
+
+## Build and install
+
+```bash
+brew install xcodegen
+git clone https://github.com/ldm5180/safeeyes-mac.git
+cd safeeyes-mac
+
+xcodegen generate
+xcodebuild -project SafeEyesMac.xcodeproj -scheme SafeEyesMac \
+  -configuration Release -derivedDataPath build build
+
+ditto build/Build/Products/Release/SafeEyesMac.app ~/Applications/SafeEyesMac.app
+open ~/Applications/SafeEyesMac.app
+```
+
+If `xcodebuild` says it needs Xcode, run `sudo xcode-select -s /Applications/Xcode.app` first.
+
+To update, quit the app, run `git pull`, and repeat the steps from `xcodegen generate`.
+
+The app lives in the menu bar as an eye icon and has no Dock icon. macOS can hide the icon when the menu bar is full. If you can't see it, open the app again and its menu appears at the mouse pointer.
+
+The only permission it asks for is to show notifications. Breaks work without it.
+
+## Settings
+
+Choose **Settings…** in the menu to open the settings file, `~/Library/Application Support/SafeEyesMac/safeeyes.json`. **Changes take effect the next time the app starts.**
+
+You only need to include what you want to change. This gives you 20 seconds every 20 minutes and a minute every 100 minutes, with Postpone turned on:
+
+```json
+{
+    "short_break_interval": 20,
+    "short_break_duration": 20,
+    "long_break_interval": 100,
+    "long_break_duration": 60,
+    "allow_postpone": true
+}
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `short_break_interval`, `long_break_interval` | 15, 75 | Minutes between breaks. Make the long one a multiple of the short one. |
+| `short_break_duration`, `long_break_duration` | 15, 60 | Length in seconds |
+| `pre_break_warning_time` | 10 | Seconds between the notification and the break, added to the interval |
+| `strict_break` | `false` | Remove Skip |
+| `allow_postpone` | `false` | Show Postpone |
+| `postpone_duration`, `postpone_unit` | 5, `"minutes"` | How long Postpone waits. The unit can also be `"seconds"`. |
+| `shortcut_disable_time` | 2 | Seconds before Skip and Postpone start working |
+| `random_order` | `true` | Shuffle the breaks |
+| `fade_in_break_screen`, `fade_in_break_screen_duration` | `true`, 1500 | Fade in, and for how many milliseconds |
+| `short_breaks`, `long_breaks` | [built-in lists](App/Resources/safeeyes.json) | The breaks to show. Your list replaces the built-in one. |
+
+Each break needs a `name`, which is its message. It can also have its own `duration`, `interval` and `image` (the path to a picture):
+
+```json
+{
+    "long_breaks": [
+        { "name": "Walk around and refill your water", "duration": 120 },
+        { "name": "Stretch like this", "image": "~/Pictures/stretch.png" }
+    ]
+}
+```
+
+Sounds, notifications, Smart Pause and the menu are set up under `plugins`, as in the original. For example, this halves the volume and pauses after 30 seconds without input instead of 5:
+
+```json
+{
+    "plugins": [
+        { "id": "audiblealert", "settings": { "volume": 50 } },
+        { "id": "smartpause", "settings": { "idle_time": 30 } }
+    ]
+}
+```
+
+Add `"enabled": false` to turn off `audiblealert`, `notification` or `smartpause`.
+
+The format is the same as on Linux, so you can copy your `safeeyes.json` across. You'll need to correct any image paths, and settings for missing features do nothing. The shortcuts are always Esc and Space. If a value isn't valid, the app tells you and uses the default.
+
+## Not there yet
+
+These parts of Safe Eyes haven't been ported:
+
+- A settings window
+- Do Not Disturb, so **breaks also appear during full-screen videos, calls and presentations**
+- Limiting how many breaks you can skip in a row
+- Locking the screen after a break
+- Pausing media
+- Break statistics
+- Remembering where you were in the cycle after a restart (`persist_state`)
+- Command-line control
+
+Translations and third-party plugins aren't planned.
+
+## Not tested yet
+
+- Real external monitors, including DisplayLink ones. Multiple displays have only been tested with virtual displays.
+- Mirrored displays, and a MacBook with its lid closed
+- Intel Macs, and macOS versions other than 27.3
+
+## Development
+
+The logic is in `SafeEyesCore`, a Swift package that doesn't use AppKit and is developed test-first. `App` is a thin layer that connects it to macOS. There are no third-party dependencies.
+
+```bash
+swift test --package-path SafeEyesCore
+```
+
+The tests control the clock themselves, so a whole day of breaks runs in well under a second.
+
+| Path | Contents |
+|---|---|
+| `SafeEyesCore/` | Scheduling, settings, Smart Pause, menu and break screen logic, with tests |
+| `App/` | Break windows, menu bar, sounds, notifications, idle and sleep detection |
+| `Experiments/` | The early prototype of the break screen, kept for reference |
+| `project.yml` | The XcodeGen project. The `.xcodeproj` is generated, so don't edit it. |
+| `MACOS_PLAN.md` | The design, test results, and deliberate differences from the original |
+
+## Credits and license
+
+- **[Safe Eyes](https://github.com/slgobinath/safeeyes)** by Gobinath and contributors: the design, the scheduling rules, many of the tests, the sounds and the default breaks. Ported from version 3.7.1.
+- **[Repose](https://github.com/fikrikarim/repose)** by Fikri Karim: the approach to covering the screen.
+- **[StandLock](https://github.com/yagizdo/standlock)** by Yilmaz Yagiz Dokumaci: idle detection.
+
+Safe Eyes for macOS is free software under the [GNU General Public License](LICENSE), version 3 or later, like the original. The code from Repose and StandLock is under the MIT License. See [THIRD_PARTY.md](THIRD_PARTY.md) for the full notices.
