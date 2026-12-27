@@ -362,12 +362,13 @@ Then the features:
 **Decisions** (2026-12-26): calls count as Do Not Disturb. The Mac isn't locked after long breaks unless that is turned on; macOS decides when to lock. The skip limit stays on. Order: Do Not Disturb, skip limit, `persist_state`, then the settings window and the rest.
 
 **Status** (2026-12-26): Do Not Disturb, the skip limit and `persist_state` are built and tested in the core, and read real values from macOS. Boxes are ticked once checked on screen.
-- A visible menu bar is a window of its own at layer 24. That tells a maximized window beside the notch (0, 34, 1470 × 922) from a full-screen one.
+- Full screen is recognized by the missing desktop: the wallpaper and icon windows (layers -2147483625 and -2147483603) are gone in a full-screen Space. The first version looked for the menu bar window instead and failed on screen, because that window stays in full screen. A window covering a whole display also counts, for games and players that don't use macOS full screen.
+- The layers were measured on macOS 27.3 and may differ on other versions.
 - The microphone check asks which processes are recording, not whether a device is running: playing music through a headset also makes its device "running".
 - Reading everything takes about 20 ms. The first read can take up to a second, and happens at the first warning.
 - `persist_state` checked in the app: saves, resumes, survives a damaged file, and deletes the file when off.
-- Known gap: with the menu bar set to stay visible in full screen, a full-screen app beside the notch looks maximized and gets the break. So does Split View.
-- Still to check by hand: a full-screen app and video, a real call with camera and with microphone only, music playing without a call, and the third break in a row without buttons.
+- On-screen results: normal, maximized and full-screen windows are told apart on the built-in display and on a virtual external one. In the app, a break during full screen was skipped, and after two skips a break showed the count and no buttons.
+- Still to check by hand: a full-screen video, Split View, a real call with the camera and with the microphone only, and music playing without a call.
 
 ### Phase 5: publish the source
 - [ ] README: what it is, credit and link to Safe Eyes, screenshot, build steps, permissions used
