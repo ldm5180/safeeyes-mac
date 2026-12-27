@@ -16,10 +16,15 @@ public struct Surroundings: Sendable {
     public var frontBundleID: String?
     public var windows: [Window] = []
     public var displays: [CGRect] = []
-    public var isInCall = false
+    public var isCameraInUse = false
+    /// Bundle IDs of the processes using the microphone. Empty strings for those without one.
+    public var recorders: [String] = []
     public var isOnBattery = false
 
     public init() {}
+
+    /// Whether something uses the camera or microphone.
+    public var isInCall: Bool { isCameraInUse || recorders.contains { $0 != Self.siri } }
 
     /// Whether the app in front is in full screen, alone or in Split View.
     public var isFullScreen: Bool {
@@ -41,6 +46,9 @@ public struct Surroundings: Sendable {
     private func hasDesktop(_ display: CGRect) -> Bool {
         windows.contains { Self.desktopLayers.contains($0.layer) && $0.frame.contains(display) }
     }
+
+    /// Listens whenever sound plays through the speakers.
+    private static let siri = "com.apple.CoreSpeech"
 
     /// The icons (`kCGDesktopIconWindowLevel`) and the wallpaper, as measured on macOS 27.3.
     private static let desktopLayers: Set = [-2_147_483_603, -2_147_483_625]

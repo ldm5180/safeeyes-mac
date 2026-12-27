@@ -69,3 +69,24 @@ private func isFullScreen(_ frame: CGRect, app: Int32 = 7, layer: Int = 0, other
     none.windows = [.init(app: 7, layer: 0, frame: builtIn)]
     #expect(!none.isFullScreen)
 }
+
+@Test func usingTheCameraOrMicrophoneIsACall() {
+    var now = Surroundings()
+    #expect(!now.isInCall)
+    now.isCameraInUse = true
+    #expect(now.isInCall)
+    now.isCameraInUse = false
+    now.recorders = ["com.example.Meeting"]
+    #expect(now.isInCall)
+    now.recorders = [""]
+    #expect(now.isInCall)
+}
+
+@Test func siriListeningIsNotACall() {
+    // macOS turns the microphone on for "Hey Siri" whenever sound plays through the speakers.
+    var now = Surroundings()
+    now.recorders = ["com.apple.CoreSpeech"]
+    #expect(!now.isInCall)
+    now.recorders.append("com.example.Meeting")
+    #expect(now.isInCall)
+}

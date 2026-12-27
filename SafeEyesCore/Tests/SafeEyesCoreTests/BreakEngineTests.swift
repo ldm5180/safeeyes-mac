@@ -138,10 +138,10 @@ import Testing
 
 @MainActor @Test func aCallSkipsTheBreakBeforeAnythingIsAnnounced() throws {
     let rig = try EngineRig(turnOff("smartpause"))
-    rig.surroundings.isInCall = true
+    rig.surroundings.isCameraInUse = true
     rig.time.advance(by: 16 * 60)
     #expect(rig.log == ["13:15:00 skipped: call"])
-    rig.surroundings.isInCall = false
+    rig.surroundings.isCameraInUse = false
     rig.time.advance(by: 15 * 60)
     #expect(rig.log.contains("13:30:10 show"))
 }
@@ -149,7 +149,7 @@ import Testing
 @MainActor @Test func aCallThatStartsDuringTheWarningSkipsTheBreak() throws {
     let rig = try EngineRig()
     rig.time.advance(by: 15 * 60 + 5)
-    rig.surroundings.isInCall = true
+    rig.surroundings.isCameraInUse = true
     rig.time.advance(by: 60)
     #expect(rig.log.last == "13:15:10 skipped: call")
     #expect(!rig.log.contains("13:15:10 show"))

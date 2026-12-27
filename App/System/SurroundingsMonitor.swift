@@ -17,7 +17,8 @@ import SafeEyesCore
         now.displays = NSScreen.screens.compactMap { screen in
             (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID).map(CGDisplayBounds)
         }
-        now.isInCall = isCameraInUse() || isMicrophoneInUse()
+        now.isCameraInUse = isCameraInUse()
+        now.recorders = recorders()
         now.isOnBattery = isOnBattery()
         return now
     }
@@ -40,14 +41,14 @@ import SafeEyesCore
     // MARK: - Microphone
 
     /// Asks which processes are recording. A headset playing music also counts as a running device, so asking the devices won't do.
-    private static func isMicrophoneInUse() -> Bool {
+    private static func recorders() -> [String] {
         var address = audioAddress(kAudioHardwarePropertyProcessObjectList)
         let system = AudioObjectID(kAudioObjectSystemObject)
         var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return false }
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
         var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return false }
-        return processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size).contains(where: isRecording)
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return [] }
+        return processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size).filter(isRecording).map(bundleID)
     }
 
     private static func isRecording(_ process: AudioObjectID) -> Bool {
@@ -55,6 +56,14 @@ import SafeEyesCore
         var isRunning: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
         return AudioObjectGetPropertyData(process, &address, 0, nil, &size, &isRunning) == noErr && isRunning != 0
+    }
+
+    private static func bundleID(_ process: AudioObjectID) -> String {
+        var address = audioAddress(kAudioProcessPropertyBundleID)
+        var id: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &id) == noErr else { return "" }
+        return id?.takeRetainedValue() as String? ?? ""
     }
 
     private static func audioAddress(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {

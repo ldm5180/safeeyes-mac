@@ -368,7 +368,9 @@ Then the features:
 - Reading everything takes about 20 ms. The first read can take up to a second, and happens at the first warning.
 - `persist_state` checked in the app: saves, resumes, survives a damaged file, and deletes the file when off.
 - On-screen results: normal, maximized and full-screen windows are told apart on the built-in display and on a virtual external one. In the app, a break during full screen was skipped, and after two skips a break showed the count and no buttons.
-- Still to check by hand: a full-screen video, Split View, a real call with the camera and with the microphone only, and music playing without a call.
+- Hands-on test by Lenny: Photo Booth and Voice Memos counted as calls, and a full-screen video as full screen.
+- Playing music briefly counted as a call: macOS itself (`com.apple.CoreSpeech`, most likely "Hey Siri") uses the microphone while sound plays through the speakers. It is now ignored, checked with a real sound.
+- Still to check by hand: Split View, music through a headset, and the microphone alone again since that last change.
 
 ### Phase 5: publish the source
 - [ ] README: what it is, credit and link to Safe Eyes, screenshot, build steps, permissions used

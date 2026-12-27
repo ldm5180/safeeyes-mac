@@ -36,9 +36,9 @@ private func fillScreen(_ now: inout Surroundings) {
 }
 
 @MainActor @Test func callsAreNotDisturbedUnlessTurnedOff() {
-    #expect(reason { $0.isInCall = true } == .call)
-    #expect(reason(["while_in_call": .bool(true)]) { $0.isInCall = true } == .call)
-    #expect(reason(["while_in_call": .bool(false)]) { $0.isInCall = true } == nil)
+    #expect(reason { $0.isCameraInUse = true } == .call)
+    #expect(reason(["while_in_call": .bool(true)]) { $0.isCameraInUse = true } == .call)
+    #expect(reason(["while_in_call": .bool(false)]) { $0.isCameraInUse = true } == nil)
 }
 
 @MainActor @Test func batteryOnlyCountsIfTurnedOn() {
@@ -57,7 +57,7 @@ private func fillScreen(_ now: inout Surroundings) {
 @MainActor @Test func listedAppsCanBeInterruptedInFullScreenButNotInACall() {
     let settings: [String: JSONValue] = ["take_break_windows": .string("com.example.player")]
     #expect(reason(settings, during: fillScreen) == nil)
-    #expect(reason(settings) { fillScreen(&$0); $0.isInCall = true } == .call)
+    #expect(reason(settings) { fillScreen(&$0); $0.isCameraInUse = true } == .call)
     #expect(reason(settings) { fillScreen(&$0); $0.frontBundleID = "com.example.other" } == .fullScreen)
     // An app in both lists isn't disturbed, as in the original.
     #expect(reason(settings.merging(["skip_break_windows": .string("com.example.player")]) { $1 }) { _ in } == .app)
